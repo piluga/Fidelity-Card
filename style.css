@@ -43,7 +43,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 /* Home */
 .home-header{margin-bottom:18px}
 .user-header-info{display:flex;align-items:center;gap:12px}
-.user-icon{width:44px;height:44px;border-radius:50%;background:var(--brand);padding:9px}
+.user-icon{width:48px;height:48px;border-radius:50%;background:var(--brand);padding:10px;flex:none}
+.scelta-avatar{display:flex;align-items:center;gap:14px;margin-bottom:14px}
+.scelta-avatar div{display:flex;flex-wrap:wrap;gap:8px}
+#avatar-anteprima{width:72px;height:72px;border-radius:50%;background:var(--brand);padding:15px;flex:none}
+.user-icon.con-foto,#avatar-anteprima.con-foto{padding:0;object-fit:cover}
 .home-header h2{font-size:22px}
 .card{background:var(--surface);border-radius:var(--r);padding:20px;margin-bottom:14px}
 .punti-card{position:relative;overflow:hidden;background:var(--brand);color:#fff;border-radius:28px 28px 0 0;padding:22px 22px 24px;margin:0}

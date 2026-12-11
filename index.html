@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Fidelity Card</title>
     <meta name="referrer" content="no-referrer">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://fidelity-gestionale-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob: data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://fidelity-gestionale-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'">
 
     <meta name="theme-color" content="#2036D8">
     <link rel="apple-touch-icon" href="icone/apple-180.png">
@@ -136,6 +136,14 @@
             </div>
             <div class="card">
                 <h3>Personalizzazione profilo</h3>
+                <div class="scelta-avatar">
+                    <img src="icone/user-avatar.svg" alt="Avatar attuale" id="avatar-anteprima">
+                    <div>
+                        <button class="icon-btn-small" type="button" data-action="scegliAvatar">Cambia immagine</button>
+                        <button class="icon-btn-small text-danger hidden" type="button" id="btn-togli-avatar" data-action="togliAvatar">Rimuovi</button>
+                    </div>
+                    <input type="file" id="avatar-input" class="hidden" accept="image/jpeg,image/png,image/webp" aria-label="Immagine dell’avatar">
+                </div>
                 <div class="input-checkbox">
                     <input type="checkbox" id="setting-hide-name">
                     <label for="setting-hide-name">Nascondi nome utente</label>
@@ -145,7 +153,7 @@
                     <label for="setting-hide-avatar">Nascondi icona Avatar</label>
                 </div>
                 <div class="input-group">
-                    <label for="setting-custom-name">Nome visualizzato (soprannome)</label>
+                    <label for="setting-custom-name">Nome visualizzato</label>
                     <input type="text" id="setting-custom-name" placeholder="Es. Batman">
                 </div>
                 <button data-action="salvaPreferenze">Salva Preferenze</button>

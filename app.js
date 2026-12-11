@@ -1,7 +1,7 @@
 import { firebaseConfig, fotoAttive } from './firebase-config.js';
 import { creaClient } from './firebase-client.js';
 import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti } from './dati.js';
-import { preparaFoto } from './foto.js';
+import { preparaAvatar, preparaFoto } from './foto.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -47,6 +47,7 @@ function logout() {
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
     prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
     foto = null; liberaImmagini(); $('foto-status').classList.add('hidden');
+    mostraAvatar('');
     document.querySelectorAll('.modal').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('input:not([type=checkbox]), textarea').forEach(el => { el.value = ''; el.disabled = false; });
     document.querySelectorAll('button').forEach(el => { el.disabled = false; });
@@ -63,6 +64,14 @@ function caricaPreferenze() {
     $('setting-hide-name').checked = !!prefs.nascondiNome;
     $('setting-hide-avatar').checked = !!prefs.nascondiAvatar;
     $('setting-custom-name').value = testo(prefs.nomeCustom);
+    mostraAvatar(leggiLocale(scope('avatar'), ''));
+}
+function mostraAvatar(url) {
+    const personale = typeof url === 'string' && url.startsWith('data:image/jpeg;base64,');
+    for (const el of [document.querySelector('.user-icon'), $('avatar-anteprima')]) {
+        el.src = personale ? url : 'icone/user-avatar.svg'; el.classList.toggle('con-foto', personale);
+    }
+    $('btn-togli-avatar').classList.toggle('hidden', !personale);
 }
 function dashboard() {
     $('user-name').textContent = prefs.nascondiNome ? 'La tua Fidelity Card' : testo(prefs.nomeCustom) || testo(profilo.nome) || 'Cliente';
@@ -317,6 +326,8 @@ const actions = {
         try { await api.recuperaPassword(address); if (gen === generazione) avviso('Se l’indirizzo è registrato, riceverai le istruzioni per reimpostare la password.'); }
         catch (error) { if (gen === generazione) erroreLogin(error.message); } finally { button.disabled = false; }
     },
+    scegliAvatar: () => $('avatar-input').click(),
+    togliAvatar: () => { rimuoviLocale(scope('avatar')); mostraAvatar(''); },
     foto: () => $('chat-image-input').click(),
     rimuoviFoto: () => { if (!invio) { foto = null; bozza = null; $('foto-status').classList.add('hidden'); } }
 };
@@ -337,6 +348,19 @@ $('chat-image-input').addEventListener('change', async event => {
         bozza = null; $('foto-status').textContent = 'Foto pronta: premi invia · Rimuovi foto'; $('foto-status').classList.remove('hidden');
     } catch (error) { if (gen === generazione) avviso(error.message); }
     finally { if (gen === generazione) { invio = false; document.querySelector('.chat-send-btn').disabled = false; } }
+});
+// L'immagine resta su questo dispositivo, legata all'account: non viene inviata al negozio.
+$('avatar-input').addEventListener('change', async event => {
+    const file = event.target.files[0]; event.target.value = ''; if (!file || !profilo) return;
+    const gen = generazione;
+    try {
+        const url = await preparaAvatar(file); if (gen !== generazione) return;
+        try {
+            salvaLocale(scope('avatar'), url);
+            if (prefs.nascondiAvatar) { const next = { ...prefs, nascondiAvatar:false }; salvaLocale(scope('preferenze'), next); prefs = next; $('setting-hide-avatar').checked = false; dashboard(); }
+        } catch { throw new Error('Impossibile salvare l’immagine: memoria del telefono non disponibile.'); }
+        mostraAvatar(url);
+    } catch (error) { if (gen === generazione) avviso(error.message); }
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo) aggiorna(true); else riprovaAccesso(); });
 window.addEventListener('online', riprovaAccesso);
