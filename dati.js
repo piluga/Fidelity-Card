@@ -10,6 +10,8 @@ export function messaggi(value) {
         .sort((a,b) => a.tempo - b.tempo || a.id.localeCompare(b.id));
 }
 export const testo = value => typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+// La cassa registra AAAA-MM-GG; altri formati restano come sono.
+export const dataItaliana = value => testo(value).replace(/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/, '$3/$2/$1');
 export function immagineSicura(value) {
     try { const url = new URL(value); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; }
     catch { return null; }

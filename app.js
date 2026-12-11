@@ -1,14 +1,21 @@
-import { firebaseConfig } from './firebase-config.js';
+import { firebaseConfig, fotoAttive } from './firebase-config.js';
 import { creaClient } from './firebase-client.js';
-import { numero, messaggi, testo, immagineSicura, ultimiPunti } from './dati.js';
+import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti } from './dati.js';
 import { preparaFoto } from './foto.js';
 
 const $ = id => document.getElementById(id);
-const SESSION_KEY = 'fidelity.auth.v2';
+// Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
+const SESSION_KEY = 'fidelity.auth.v2' + (firebaseConfig.projectId === 'fidelity-gestionale' ? '' : '.' + firebaseConfig.projectId);
 let generazione = 0, profilo = null, timer = null, polling = false, errori = 0;
 let ricorda = false, email = '', selezione = false, invio = false, bozza = null;
 let prefs = {}, letti = new Set(), nascosti = new Set(), eliminati = new Set(), eliminazioneDisponibile = false, eliminazioneInCorso = false, screen = 'login-screen'; // FIDELITY_ELIMINA_CLIENTE_SYNC_V1
 let foto = null;
+// Guasti passeggeri: all'avvio non devono eliminare l'accesso salvato con «Resta collegato».
+const ERRORI_TEMPORANEI = new Set(['RETE','SERVIZIO','LIMITE','RISPOSTA']);
+let attesaAccesso = false;
+// Controllo leggero frequente; rilettura completa solo se qualcosa cambia o dopo due minuti.
+const INTERVALLO_CONTROLLO = 10000, INTERVALLO_COMPLETO = 120000;
+let ultimaLettura = 0;
 const immaginiAperte = new Set();
 function liberaImmagini() { immaginiAperte.forEach(url => URL.revokeObjectURL(url)); immaginiAperte.clear(); }
 function leggiLocale(key, fallback) { try { return JSON.parse(localStorage.getItem(key)) ?? fallback; } catch { return fallback; } }
@@ -35,7 +42,7 @@ function naviga(id) {
     if (id === 'messages-screen') { renderMessaggi(); aggiornaBadge(); }
 }
 function logout() {
-    generazione++; api.esci(); clearTimeout(timer); polling = false; invio = false;
+    generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
     prefs = {}; letti = new Set(); nascosti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
     foto = null; liberaImmagini(); $('foto-status').classList.add('hidden');
@@ -62,7 +69,7 @@ function dashboard() {
     const bonus = numero(profilo.bonus);
     $('user-euro').textContent = bonus === null ? 'Da verificare in negozio' : bonus.toLocaleString('it-IT', { style: 'currency', currency: 'EUR' });
     $('user-bonus').textContent = ultimiPunti(profilo.messaggi).toLocaleString('it-IT');
-    $('user-data').textContent = testo(profilo.dataUltimaOperazione) || '—';
+    $('user-data').textContent = dataItaliana(profilo.dataUltimaOperazione) || '—';
     $('user-scheda').textContent = profilo.scheda;
     try { globalThis.JsBarcode($('barcode'), profilo.scheda, { format: 'CODE128', displayValue: false, width: 2, height: 65, margin: 10 }); }
     catch { $('barcode').replaceChildren(); }
@@ -201,14 +208,26 @@ function eliminaSelezionati() {
         }
     };
 }
-function pianifica() { clearTimeout(timer); timer = setTimeout(aggiorna, Math.min(60000, 5000 * 2 ** errori)); }
-async function aggiorna() {
+function pianifica() { clearTimeout(timer); timer = setTimeout(aggiorna, Math.min(60000, INTERVALLO_CONTROLLO * 2 ** errori)); }
+async function invariato() {
+    const r = await api.controlla(profilo.scheda);
+    const impronta = (punti, data, ids) => JSON.stringify([punti, data, [...ids].sort()]);
+    return Boolean(profilo) && impronta(r.punti, r.dataUltimaOperazione, r.idMessaggi) ===
+        impronta(profilo.punti, profilo.dataUltimaOperazione, Object.keys(profilo.messaggi ?? {}));
+}
+async function aggiorna(completo = false) {
     if (!profilo || polling) return;
     if (document.hidden) { pianifica(); return; }
     polling = true; const gen = generazione;
     try {
+        if (!completo && Date.now() - ultimaLettura < INTERVALLO_COMPLETO) {
+            const uguale = await invariato();
+            if (gen !== generazione) return;
+            if (uguale) { $('sync-status').textContent = ''; errori = 0; return; }
+        }
         const next = await api.profilo();
         if (gen !== generazione) return;
+        ultimaLettura = Date.now();
         if (next.scheda !== profilo.scheda) { logout(); erroreLogin('Associazione tessera aggiornata. Accedi nuovamente.'); return; }
         const changed = JSON.stringify(profilo.messaggi) !== JSON.stringify(next.messaggi) ||
             JSON.stringify(profilo.messaggiEliminati) !== JSON.stringify(next.messaggiEliminati);
@@ -220,8 +239,13 @@ async function aggiorna() {
         errori++; $('sync-status').textContent = 'Dati non aggiornati: collegamento non disponibile. Nuovo tentativo automatico.';
     } finally { if (gen === generazione) { polling = false; if (profilo) pianifica(); } }
 }
+function riprovaAccesso() {
+    if (!attesaAccesso || document.hidden) return; // Al ritorno in primo piano riparte da visibilitychange.
+    const saved = leggiLocale(SESSION_KEY,null);
+    if (saved) login(saved); else attesaAccesso = false;
+}
 async function login(saved) {
-    const gen = ++generazione; $('btn-login').disabled = true; erroreLogin();
+    const gen = ++generazione; clearTimeout(timer); attesaAccesso = false; $('btn-login').disabled = true; erroreLogin();
     try {
         email = saved?.email || $('login-email').value.trim();
         ricorda = saved ? true : $('remember-me').checked;
@@ -232,8 +256,15 @@ async function login(saved) {
             await api.accedi(email, $('login-password').value);
         }
         const result = await api.profilo(); if (gen !== generazione) return;
-        profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); pianifica();
-    } catch (error) { if (gen === generazione) { logout(); erroreLogin(error.message || 'Accesso non riuscito.'); } }
+        ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); errori = 0; pianifica();
+    } catch (error) {
+        if (gen !== generazione) return;
+        if (saved && ERRORI_TEMPORANEI.has(error.code)) {
+            api.esci(); ricorda = false; email = ''; attesaAccesso = true;
+            erroreLogin(error.message + ' L’accesso resta salvato: nuovo tentativo automatico.');
+            timer = setTimeout(riprovaAccesso, Math.min(60000, 5000 * 2 ** errori++));
+        } else { logout(); erroreLogin(error.message || 'Accesso non riuscito.'); }
+    }
     finally { if (gen === generazione) $('btn-login').disabled = false; }
 }
 async function invia() {
@@ -321,7 +352,8 @@ $('chat-image-input').addEventListener('change', async event => {
     } catch (error) { if (gen === generazione) avviso(error.message); }
     finally { if (gen === generazione) { invio = false; document.querySelector('.chat-send-btn').disabled = false; } }
 });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && profilo) aggiorna(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo) aggiorna(true); else riprovaAccesso(); });
+window.addEventListener('online', riprovaAccesso);
 document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
 });
@@ -353,12 +385,13 @@ async function rimuoviArchivioLegacy() {
         };
     });
 }
+document.querySelector('[data-action=foto]').classList.toggle('hidden', !fotoAttive);
+// Pulizia in secondo piano: se la memoria locale non è disponibile l'accesso resta possibile e si riprova al prossimo avvio.
+rimuoviArchivioLegacy().catch(() => {});
 $('btn-login').disabled = true;
-try {
-    await rimuoviArchivioLegacy();
-    const saved = leggiLocale(SESSION_KEY,null); if (saved) await login(saved);
-    $('btn-login').disabled = false;
-} catch (error) { erroreLogin(error.message); }
+const accessoSalvato = leggiLocale(SESSION_KEY,null);
+if (accessoSalvato) await login(accessoSalvato);
+$('btn-login').disabled = false;
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {
     $('sync-status').textContent = 'Installazione offline non disponibile. L’app resta utilizzabile online.';
 });

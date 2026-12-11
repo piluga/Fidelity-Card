@@ -1,4 +1,6 @@
 // Configurazione pubblica Firebase, mai password o chiavi di account di servizio.
+// Mettere true solo dopo avere attivato Firebase Storage e pubblicato firebase/storage.rules.
+export const fotoAttive = false;
 export const firebaseConfig = Object.freeze({
     apiKey: 'AIzaSyBXWeuMtAw9Yv-OhTS0gErWNUNmc3fFa-Y',
     authDomain: 'fidelity-gestionale.firebaseapp.com',

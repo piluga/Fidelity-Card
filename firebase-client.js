@@ -114,11 +114,12 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             throw new ErroreFirebase('ASSOCIAZIONE', 'Tessera non associata. Contatta il negozio.');
         return encodeURIComponent(value);
     };
-    async function database(path, init = {}) {
+    async function database(path, init = {}, parametri = {}) {
         const gen = generazione, idToken = await token();
         if (gen !== generazione) throw erroreSessione();
         const url = new URL(path + '.json', new URL('/', config.databaseURL));
         url.searchParams.set('auth', idToken);
+        for (const [nome, valore] of Object.entries(parametri)) url.searchParams.set(nome, valore);
         const result = await richiesta(url.href, init);
         if (gen !== generazione) throw erroreSessione();
         return result;
@@ -158,6 +159,14 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         return { scheda, ...Object.fromEntries(campi.map((c,i) => [c,values[i]])),
             messaggiEliminati: eliminati, eliminazioneDisponibile };
     }
+    // Controllo leggero: dei messaggi scarica solo gli identificativi, non il contenuto.
+    async function controlla(scheda) {
+        const base = 'clienti/' + key(scheda) + '/';
+        const [punti, dataUltimaOperazione, chiavi] = await Promise.all([
+            database(base + 'punti'), database(base + 'dataUltimaOperazione'), database(base + 'messaggi', {}, { shallow: 'true' })
+        ]);
+        return { punti, dataUltimaOperazione, idMessaggi: Object.keys(chiavi ?? {}) };
+    }
     async function eliminaMessaggi(ids) {
         if (!sessione) throw erroreSessione();
         if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
@@ -165,7 +174,9 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             throw new ErroreFirebase('MESSAGGIO', 'Selezione non valida (massimo 100 messaggi).');
         // Scrive solo marker privati di eliminazione; NON effettua DELETE sui messaggi.
         // Singoli PUT indipendenti evitano la perdita di eliminazioni simultanee di due device.
-        const unici = [...new Set(ids)];
+        // Le regole accettano ogni marker una sola volta: salta quelli già scritti da un altro dispositivo.
+        const presenti = await database('preferenze_clienti/' + key(sessione.uid) + '/messaggi_eliminati') ?? {};
+        const unici = [...new Set(ids)].filter(id => !Object.hasOwn(presenti, id));
         // Piccoli gruppi paralleli: non bloccare la UI per decine di richieste in serie.
         for (let i = 0; i < unici.length; i += 5) {
             const risultati = await Promise.allSettled(unici.slice(i, i + 5).map(id =>
@@ -255,6 +266,6 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
         });
     }
-    return { configurato, accedi, ripristina, esci, profilo, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    return { configurato, accedi, ripristina, esci, profilo, controlla, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }
