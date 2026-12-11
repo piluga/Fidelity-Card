@@ -486,5 +486,6 @@ if ('serviceWorker' in navigator) seguiAggiornamenti().catch(() => {
 $('btn-login').disabled = true;
 const accessoSalvato = leggiLocale(SESSION_KEY,null);
 if (accessoSalvato) await login(accessoSalvato);
+document.documentElement.removeAttribute('data-avvio'); // Home se riuscito, altrimenti modulo con il motivo.
 $('btn-login').disabled = false;
 

@@ -131,3 +131,11 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .passi li{counter-increment:passo;position:relative;padding:5px 0 5px 48px;min-height:36px;margin-bottom:14px}
 .passi li::before{content:counter(passo);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:680;line-height:34px;text-align:center}
 .passi svg{width:22px;height:22px;vertical-align:-5px;fill:none;stroke:var(--brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+/* Avvio con accesso salvato: niente modulo di accesso mentre si caricano i dati */
+#avvio-screen{display:none}
+[data-avvio] #avvio-screen{display:flex;position:fixed;inset:0;z-index:55;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--brand);color:#fff}
+[data-avvio] #login-screen{display:none!important}
+#avvio-screen img{width:92px;height:92px;border-radius:24px;animation:respira 1.6s ease-in-out infinite}
+#avvio-screen p{font-size:15px;opacity:.88}
+@keyframes respira{50%{transform:scale(.92);opacity:.8}}
+@media (prefers-reduced-motion:reduce){#avvio-screen img{animation:none}}

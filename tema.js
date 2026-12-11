@@ -10,6 +10,9 @@
     let scelto = null;
     try { scelto = localStorage.getItem(chiave); } catch { /* Resta il colore predefinito. */ }
     applica(scelto);
+    // Con un accesso salvato la pagina parte dal caricamento invece che dal modulo di accesso (vedi app.js).
+    try { if (radice.dataset.sessione && localStorage.getItem(radice.dataset.sessione)) radice.dataset.avvio = 'salvato'; } catch { /* Modulo di accesso. */ }
+    if (radice.dataset.avvio) setTimeout(() => radice.removeAttribute('data-avvio'), 20000); // Mai bloccata sul caricamento.
     globalThis.FidelityTema = {
         elenco, get attuale() { return radice.dataset.tema; },
         scegli(id) {
