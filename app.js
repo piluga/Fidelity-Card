@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const SESSION_KEY = 'fidelity.auth.v2' + (firebaseConfig.projectId === 'fidelity-gestionale' ? '' : '.' + firebaseConfig.projectId);
 let generazione = 0, profilo = null, timer = null, polling = false, errori = 0;
 let ricorda = false, email = '', selezione = false, invio = false, bozza = null;
-let prefs = {}, letti = new Set(), nascosti = new Set(), eliminati = new Set(), eliminazioneDisponibile = false, eliminazioneInCorso = false, screen = 'login-screen'; // FIDELITY_ELIMINA_CLIENTE_SYNC_V1
+let prefs = {}, letti = new Set(), eliminati = new Set(), eliminazioneDisponibile = false, eliminazioneInCorso = false, screen = 'login-screen'; // FIDELITY_ELIMINA_CLIENTE_SYNC_V1
 let foto = null;
 // Guasti passeggeri: all'avvio non devono eliminare l'accesso salvato con «Resta collegato».
 const ERRORI_TEMPORANEI = new Set(['RETE','SERVIZIO','LIMITE','RISPOSTA']);
@@ -44,7 +44,7 @@ function naviga(id) {
 function logout() {
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
-    prefs = {}; letti = new Set(); nascosti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
+    prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
     foto = null; liberaImmagini(); $('foto-status').classList.add('hidden');
     document.querySelectorAll('.modal').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('input:not([type=checkbox]), textarea').forEach(el => { el.value = ''; el.disabled = false; });
@@ -56,14 +56,16 @@ function logout() {
 function caricaPreferenze() {
     prefs = leggiLocale(scope('preferenze'), {});
     if (!prefs || typeof prefs !== 'object') prefs = {};
-    const read = leggiLocale(scope('letti'), []), hidden = leggiLocale(scope('nascosti'), []);
-    letti = new Set(Array.isArray(read) ? read : []); nascosti = new Set(Array.isArray(hidden) ? hidden : []);
+    const read = leggiLocale(scope('letti'), []);
+    rimuoviLocale(scope('nascosti')); // La vecchia funzione «Nascondi» non esiste più: i messaggi tornano visibili.
+    letti = new Set(Array.isArray(read) ? read : []);
     $('setting-hide-name').checked = !!prefs.nascondiNome;
     $('setting-hide-avatar').checked = !!prefs.nascondiAvatar;
     $('setting-custom-name').value = testo(prefs.nomeCustom);
 }
 function dashboard() {
     $('user-name').textContent = prefs.nascondiNome ? 'La tua Fidelity Card' : testo(prefs.nomeCustom) || testo(profilo.nome) || 'Cliente';
+    $('user-saluto').classList.toggle('hidden', !!prefs.nascondiNome);
     document.querySelector('.user-icon').classList.toggle('hidden', !!prefs.nascondiAvatar);
     $('user-punti').textContent = (numero(profilo.punti) ?? 0).toLocaleString('it-IT');
     const bonus = numero(profilo.bonus);
@@ -75,9 +77,10 @@ function dashboard() {
     catch { $('barcode').replaceChildren(); }
     aggiornaBadge();
 }
+const messaggiVisibili = () => messaggi(profilo.messaggi).filter(m => !eliminati.has(m.id));
 function aggiornaBadge() {
     if (!profilo) return;
-    const all = messaggi(profilo.messaggi).filter(m => !nascosti.has(m.id) && !eliminati.has(m.id));
+    const all = messaggiVisibili();
     if (screen === 'messages-screen') {
         all.forEach(m => letti.add(m.id));
         try { salvaLocale(scope('letti'), [...letti]); } catch { /* Lettura valida anche senza memoria locale. */ }
@@ -93,20 +96,8 @@ function renderMessaggi() {
     liberaImmagini();
     const selected = new Set([...container.querySelectorAll('input:checked')].map(el => el.value));
     container.replaceChildren(); container.classList.toggle('selection-mode', selezione);
-    $('btn-delete-msg').classList.toggle('hidden', !selezione);
     $('btn-select-msg').textContent = selezione ? 'Annulla' : 'Seleziona';
-    let eliminaBtn = $('btn-elimina-msg');
-    if (!eliminaBtn) {
-        eliminaBtn = document.createElement('button');
-        eliminaBtn.type = 'button'; eliminaBtn.id = 'btn-elimina-msg';
-        eliminaBtn.className = 'icon-btn-small text-danger';
-        eliminaBtn.textContent = '🗑️ Elimina';
-        eliminaBtn.addEventListener('click', eliminaSelezionati);
-        $('btn-delete-msg').insertAdjacentElement('afterend', eliminaBtn);
-    }
-    eliminaBtn.classList.toggle('hidden', !selezione);
-    eliminaBtn.disabled = eliminazioneInCorso;
-    const all = messaggi(profilo.messaggi).filter(m => !nascosti.has(m.id) && !eliminati.has(m.id));
+    const all = messaggiVisibili();
     if (!all.length) container.append(nodo('p', 'empty-messages', 'Nessun messaggio visibile.'));
     for (const m of all) {
         const wrapper = nodo('article','msg-wrapper','');
@@ -153,6 +144,15 @@ function renderMessaggi() {
         bubble.append(nodo('small','chat-footer',testo(m.data) + ' ' + testo(m.ora)));
         wrapper.append(bubble); container.append(wrapper);
     }
+    aggiornaSelezione();
+}
+function aggiornaSelezione() {
+    const caselle = [...$('messages-container').querySelectorAll('.msg-checkbox')], scelte = caselle.filter(el => el.checked).length;
+    const tutti = $('btn-select-all-msg'), elimina = $('btn-elimina-msg');
+    tutti.classList.toggle('hidden', !selezione); elimina.classList.toggle('hidden', !selezione);
+    tutti.textContent = caselle.length && scelte === caselle.length ? 'Deseleziona tutti' : 'Seleziona tutti';
+    tutti.disabled = eliminazioneInCorso || !caselle.length; elimina.disabled = eliminazioneInCorso || !scelte;
+    elimina.textContent = eliminazioneInCorso ? 'Eliminazione…' : scelte ? 'Elimina (' + scelte + ')' : 'Elimina';
 }
 // FIDELITY_ELIMINA_CLIENTE_SYNC_V1: conferma e sincronizzazione tra dispositivi.
 function aggiornaEliminati(next) {
@@ -165,22 +165,20 @@ function eliminaSelezionati() {
     const ids = [...$('messages-container').querySelectorAll('input:checked')]
         .map(el => el.value).filter(id => Object.hasOwn(profilo.messaggi || {}, id) && !eliminati.has(id));
     if (!ids.length) { avviso('Seleziona almeno un messaggio da eliminare.'); return; }
-    if (ids.length > 100) { avviso('Seleziona al massimo 100 messaggi per volta.'); return; }
     if (!eliminazioneDisponibile) {
         avviso('Eliminazione sincronizzata non ancora attiva. Occorre pubblicare le regole Firebase delle preferenze cliente.');
         return;
     }
-    $('confirm-message').textContent = 'Eliminare ' + ids.length + ' messaggi dalla tua conversazione su TUTTI i dispositivi? Lo storico del negozio e i movimenti Fidelity saranno conservati.';
+    $('confirm-message').textContent = 'Eliminare ' + (ids.length === 1 ? '1 messaggio' : ids.length + ' messaggi') + ' dalla tua conversazione su TUTTI i dispositivi? Lo storico del negozio e i movimenti Fidelity saranno conservati.';
     $('confirm-modal').classList.add('active');
     const gen = generazione, scheda = profilo.scheda;
     $('btn-confirm-action').onclick = async () => {
         if (gen !== generazione || eliminazioneInCorso || !profilo || profilo.scheda !== scheda) return;
         eliminazioneInCorso = true;
         $('btn-confirm-action').disabled = true;
-        const button = $('btn-elimina-msg');
-        if (button) { button.disabled = true; button.textContent = '⏳ Eliminazione…'; }
+        aggiornaSelezione();
         try {
-            await api.eliminaMessaggi(ids);
+            for (let i = 0; i < ids.length; i += 100) await api.eliminaMessaggi(ids.slice(i, i + 100));
             const fresh = await api.profilo();
             if (gen !== generazione || fresh.scheda !== scheda) return;
             profilo = fresh; aggiornaEliminati(fresh);
@@ -203,7 +201,7 @@ function eliminaSelezionati() {
             if (gen === generazione) {
                 eliminazioneInCorso = false;
                 $('btn-confirm-action').disabled = false;
-                if (button) { button.disabled = false; button.textContent = '🗑️ Elimina'; }
+                aggiornaSelezione();
             }
         }
     };
@@ -295,25 +293,12 @@ async function invia() {
         document.querySelector('[data-action=foto]').disabled = false; $('foto-status').disabled = false;
     } }
 }
-function nascondi(tutti) {
-    const ids = tutti ? messaggi(profilo.messaggi).map(m => m.id) : [...$('messages-container').querySelectorAll('input:checked')].map(el => el.value);
-    if (!ids.length) { avviso('Seleziona almeno un messaggio.'); return; }
-    $('confirm-message').textContent = 'Nascondere questi messaggi su questo dispositivo? Lo storico del negozio viene conservato.';
-    $('confirm-modal').classList.add('active');
-    const gen = generazione;
-    $('btn-confirm-action').onclick = () => {
-        if (gen !== generazione) return;
-        const next = new Set([...nascosti,...ids]);
-        try { salvaLocale(scope('nascosti'), [...next]); nascosti = next; selezione = false; renderMessaggi(); aggiornaBadge(); $('confirm-modal').classList.remove('active'); }
-        catch { avviso('Impossibile salvare la preferenza su questo dispositivo.'); }
-    };
-}
 const actions = {
     login: () => login(), logout, invia,
-    seleziona: () => { selezione = !selezione; renderMessaggi(); }, nascondi: () => nascondi(false), nascondiTutti: () => nascondi(true),
-    ripristinaMessaggi: () => {
-        try { salvaLocale(scope('nascosti'),[]); nascosti.clear(); avviso('Messaggi nuovamente visibili.'); }
-        catch { avviso('Impossibile aggiornare le preferenze su questo dispositivo.'); }
+    seleziona: () => { selezione = !selezione; renderMessaggi(); }, elimina: eliminaSelezionati,
+    selezionaTutti: () => {
+        const caselle = [...$('messages-container').querySelectorAll('.msg-checkbox')], attiva = caselle.some(el => !el.checked);
+        caselle.forEach(el => { el.checked = attiva; }); aggiornaSelezione();
     },
     salvaPreferenze: () => {
         const next = { nascondiNome:$('setting-hide-name').checked,nascondiAvatar:$('setting-hide-avatar').checked,nomeCustom:$('setting-custom-name').value.trim().slice(0,80) };
@@ -369,6 +354,23 @@ document.addEventListener('pointerup', event => {
     naviga(screens[Math.max(0,Math.min(2,screens.indexOf(screen) + (dx < 0 ? 1 : -1)))]);
 });
 document.addEventListener('pointercancel', () => { gesto = null; });
+$('messages-container').addEventListener('change', aggiornaSelezione);
+// Safari su iPhone ignora user-scalable: blocca qui il pizzico per ingrandire.
+document.addEventListener('gesturestart', event => event.preventDefault());
+
+// Colore dell'app: vale per questo dispositivo, si applica subito e resta anche dopo l'uscita.
+const tema = globalThis.FidelityTema;
+for (const [id, nome] of Object.entries(tema.elenco)) {
+    const button = nodo('button', 'tema', ''), campione = nodo('span', 'tema-campione', '');
+    button.type = 'button'; button.dataset.tema = id; button.setAttribute('aria-pressed', String(tema.attuale === id));
+    button.append(campione, nodo('span', 'tema-nome', nome));
+    button.addEventListener('click', () => {
+        const salvato = tema.scegli(id);
+        document.querySelectorAll('.tema').forEach(el => el.setAttribute('aria-pressed', String(el === button)));
+        if (!salvato) avviso('Colore applicato, ma non è stato possibile salvarlo su questo dispositivo.');
+    });
+    $('scelta-tema').append(button);
+}
 
 // Il vecchio salvataggio conteneva password e profili completi: non può autorizzare un accesso.
 async function rimuoviArchivioLegacy() {

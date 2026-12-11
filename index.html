@@ -1,30 +1,28 @@
 <!DOCTYPE html>
-<html lang="it">
+<html lang="it" data-app="a" data-tema="cobalto">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Fidelity Card</title>
     <meta name="referrer" content="no-referrer">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' https: blob:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://firebasestorage.googleapis.com https://fidelity-gestionale-default-rtdb.europe-west1.firebasedatabase.app; object-src 'none'; base-uri 'self'; form-action 'self'">
 
-    <meta name="theme-color" content="#0E0F12">
+    <meta name="theme-color" content="#2036D8">
     <link rel="apple-touch-icon" href="icone/icon-192.png">
     <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="midnight-gold.css">
+    <script src="tema.js"></script>
     <script src="jsbarcode.js" defer></script>
 </head>
 <body>
     <p id="sync-status" role="status"></p>
 
     <div id="login-screen" class="screen active">
-        <div class="login-container">
-            <div class="login-symbol" aria-hidden="true">✦</div>
-            <div class="eyebrow login-eyebrow">CHEMARIA · MEMBERS CLUB</div>
+        <div class="login-top">
             <h1>CheMaria <span>Fidelity</span></h1>
-            <p class="login-subtitle">La tua carta digitale, sempre con te.</p>
-            <div class="login-divider" aria-hidden="true"></div>
-            <h2 class="login-form-heading">Bentornato</h2>
-            <p class="login-form-caption">Accedi per consultare punti, bonus e messaggi.</p>
+            <p>Punti, bonus e messaggi del tuo negozio, sempre con te.</p>
+        </div>
+        <div class="login-form">
+            <h2>Accedi</h2>
 
             <div class="input-group">
                 <label for="login-email">Indirizzo email</label>
@@ -40,9 +38,9 @@
                 <input type="checkbox" id="remember-me">
                 <label for="remember-me">Resta collegato</label>
             </div>
-            <p class="warning-text">Attiva solo sul tuo dispositivo personale. La tessera deve essere associata al tuo account dal negozio; le vecchie credenziali non sono piu valide.</p>
+            <p class="warning-text">Attiva solo sul tuo dispositivo personale. La tessera deve essere associata al tuo account dal negozio; le vecchie credenziali non sono più valide.</p>
 
-            <button id="btn-login" disabled data-action="login">Accedi <span aria-hidden="true">→</span></button>
+            <button id="btn-login" disabled data-action="login">Accedi</button>
             <button class="icon-btn-small login-recovery" data-action="recupera">Password dimenticata?</button>
             <p id="login-error" class="error-msg"></p>
         </div>
@@ -53,25 +51,21 @@
             <div class="user-header-info">
                 <img src="icone/user-avatar.svg" alt="Utente" class="user-icon">
                 <div class="user-intro">
-                    <span class="eyebrow">LA TUA AREA PERSONALE</span>
+                    <span class="eyebrow" id="user-saluto">Ciao,</span>
                     <h2 id="user-name">Nome Cognome</h2>
                 </div>
             </div>
-            <span class="header-spark" aria-hidden="true">✧</span>
         </header>
 
         <main>
             <div class="card punti-card">
-                <div class="hero-topline"><span class="eyebrow">IL TUO PATRIMONIO PREMI</span><span aria-hidden="true" class="hero-star">✦</span></div>
-                <h3>Il tuo saldo punti</h3>
+                <h3>CheMaria Fidelity</h3>
                 <div class="punti-grandi" id="user-punti">0</div>
-                <div class="hero-unit">PUNTI DISPONIBILI</div>
+                <div class="hero-unit">punti disponibili</div>
                 <div class="valore-euro"><span>Bonus disponibile</span><strong id="user-euro">€ 0,00</strong></div>
             </div>
 
             <div class="card barcode-card">
-                <div class="membership-heading"><span>CHEMARIA</span><span class="membership-star" aria-hidden="true">✧</span></div>
-                <div class="membership-name">Fidelity Membership</div>
                 <div class="barcode-panel">
                     <p>Mostra questo codice in cassa</p>
                     <div class="barcode-readable">
@@ -79,7 +73,6 @@
                         <p class="numero-scheda-text" id="user-scheda">0000000000000</p>
                     </div>
                 </div>
-                <div class="membership-footer"><span>LA TUA CARD PERSONALE</span><span>✦ EXCLUSIVE REWARDS</span></div>
             </div>
 
             <div class="card info-card">
@@ -87,17 +80,17 @@
                 <div class="info-row"><span>Ultima operazione</span><strong id="user-data">--/--/----</strong></div>
             </div>
 
-            <div class="promo-banner"><span class="promo-icon" aria-hidden="true">✧</span><span><strong>Novità e promozioni</strong><small>Le prossime sorprese sono in arrivo.</small></span><span class="promo-arrow" aria-hidden="true">↗</span></div>
+            <div class="promo-banner"><span><strong>Novità e promozioni</strong><small>Le prossime sorprese sono in arrivo.</small></span></div>
         </main>
     </div>
 
     <div id="messages-screen" class="screen">
         <header class="messages-header">
-            <div class="screen-heading"><span class="eyebrow">RIMANIAMO IN CONTATTO</span><h2>Messaggi e movimenti</h2><p>Le comunicazioni del tuo negozio</p></div>
+            <div class="screen-heading"><h2>Messaggi e movimenti</h2><p>Le comunicazioni del tuo negozio</p></div>
             <div class="messages-actions">
                 <button class="icon-btn-small" data-action="seleziona" id="btn-select-msg">Seleziona</button>
-                <button class="icon-btn-small text-danger hidden" data-action="nascondi" id="btn-delete-msg">Nascondi</button>
-                <button class="icon-btn-small text-danger" data-action="nascondiTutti" id="btn-delete-all-msg">Nascondi tutti</button>
+                <button class="icon-btn-small hidden" data-action="selezionaTutti" id="btn-select-all-msg">Seleziona tutti</button>
+                <button class="icon-btn-small text-danger hidden" data-action="elimina" id="btn-elimina-msg">Elimina</button>
             </div>
         </header>
 
@@ -127,11 +120,15 @@
     </div>
 
     <div id="settings-screen" class="screen">
-        <header class="settings-header"><div class="screen-heading"><span class="eyebrow">IL TUO SPAZIO PERSONALE</span><h2>Impostazioni</h2><p>Personalizza la tua Fidelity Card</p></div></header>
+        <header class="settings-header"><div class="screen-heading"><h2>Impostazioni</h2><p>Personalizza la tua Fidelity Card</p></div></header>
         <main>
-            <div class="card" style="margin-bottom: 20px;">
-                <h3><span class="section-icon" aria-hidden="true">✧</span> Personalizzazione profilo</h3>
-                <div class="input-checkbox" style="margin-top: 15px;">
+            <div class="card">
+                <h3 id="titolo-colore">Colore dell’app</h3>
+                <div class="temi" id="scelta-tema" role="group" aria-labelledby="titolo-colore"></div>
+            </div>
+            <div class="card">
+                <h3>Personalizzazione profilo</h3>
+                <div class="input-checkbox">
                     <input type="checkbox" id="setting-hide-name">
                     <label for="setting-hide-name">Nascondi nome utente</label>
                 </div>
@@ -139,15 +136,15 @@
                     <input type="checkbox" id="setting-hide-avatar">
                     <label for="setting-hide-avatar">Nascondi icona Avatar</label>
                 </div>
-                <div class="input-group" style="margin-top: 15px;">
+                <div class="input-group">
                     <label for="setting-custom-name">Nome visualizzato (soprannome)</label>
                     <input type="text" id="setting-custom-name" placeholder="Es. Batman">
                 </div>
                 <button data-action="salvaPreferenze">Salva Preferenze</button>
             </div>
             <div class="card">
-                <h3><span class="section-icon" aria-hidden="true">◆</span> Sicurezza account</h3>
-                <div class="input-group" style="margin-top: 15px;">
+                <h3>Sicurezza account</h3>
+                <div class="input-group">
                     <input type="password" id="old-pwd" placeholder="Vecchia Password">
                 </div>
                 <div class="input-group">
@@ -156,7 +153,6 @@
                 <button data-action="password">Aggiorna Password</button>
             </div>
 
-            <div class="settings-secondary"><button class="icon-btn-small" data-action="ripristinaMessaggi">Mostra i messaggi nascosti su questo dispositivo</button></div>
             <button class="btn-danger logout-button" data-action="logout">Esci dall’account</button>
         </main>
     </div>
@@ -198,7 +194,7 @@
             <h3 class="modal-title-error">Attenzione</h3>
             <p id="confirm-message">Sei sicuro di voler procedere?</p>
             <div style="display: flex; gap: 10px; margin-top: 20px;">
-                <button style="background-color: #555;" data-close="confirm-modal">Annulla</button>
+                <button class="icon-btn-small" data-close="confirm-modal">Annulla</button>
                 <button class="btn-danger" id="btn-confirm-action">Conferma</button>
             </div>
         </div>

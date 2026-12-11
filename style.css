@@ -1,719 +1,113 @@
-:root {
-    --bg-color: #121212;
-    --surface-color: #1e1e1e;
-    --primary-color: #00ADB5; /* Un bel color ottanio/azzurro moderno */
-    --text-main: #ffffff;
-    --text-sec: #aaaaaa;
-    --danger: #ff4c4c;
-}
-
-* {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    -webkit-user-select: none; /* Blocca selezione su Safari/iOS */
-    user-select: none; /* Blocca selezione sugli altri browser */
-}
-
-/* 🚀 SALVAGENTE: Permette di scrivere e selezionare testo SOLO dentro le caselle di input */
-input, textarea, select {
-    -webkit-user-select: auto !important;
-    user-select: auto !important;
-}
-
-html {
-    overscroll-behavior-y: none; /* 🚀 Blocca il ricaricamento alla radice */
-    width: 100%;
-    height: 100%;
-}
-
-body {
-    overscroll-behavior-y: none; /* 🚀 Sicurezza extra sul corpo */
-    background-color: var(--bg-color);
-    color: var(--text-main);
-    display: flex;
-    justify-content: center;
-    width: 100%;
-    min-height: 100vh; /* Impedisce che la grafica si schiacci */
-    margin: 0;
-    padding: 0;
-}
-
-.screen {
-    display: none;
-    width: 100%;
-    max-width: 450px; /* Perfetto per simulare uno smartphone anche su PC */
-    min-height: 100vh;
-    padding: 20px;
-}
-
-    .screen.active {
-        display: block;
-    }
-
-/* LOGIN */
-.login-container {
-    margin-top: 50px;
-    background-color: var(--surface-color);
-    padding: 30px 20px;
-    border-radius: 15px;
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
-}
-
-    .login-container h1 {
-        text-align: center;
-        color: var(--primary-color);
-        margin-bottom: 5px;
-    }
-
-    .login-container p {
-        text-align: center;
-        color: var(--text-sec);
-        margin-bottom: 30px;
-        font-size: 14px;
-    }
-
-.input-group {
-    margin-bottom: 20px;
-}
-
-    .input-group label {
-        display: block;
-        margin-bottom: 8px;
-        font-size: 13px;
-        color: var(--text-sec);
-    }
-
-    .input-group input {
-        width: 100%;
-        padding: 12px;
-        border-radius: 8px;
-        border: 1px solid #333;
-        background-color: #2a2a2a;
-        color: white;
-        font-size: 16px;
-    }
-
-        .input-group input:focus {
-            outline: none;
-            border-color: var(--primary-color);
-        }
-
-button {
-    width: 100%;
-    padding: 14px;
-    background-color: var(--primary-color);
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 16px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: background 0.3s;
-}
-
-    button:hover {
-        background-color: #008f96;
-    }
-
-.error-msg {
-    color: var(--danger);
-    font-size: 13px;
-    margin-top: 10px;
-    display: none;
-    text-align: center;
-}
-
-/* DASHBOARD */
-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 25px;
-    padding-top: 10px;
-}
-
-.icon-btn {
-    width: auto;
-    background: none;
-    font-size: 24px;
-    padding: 0;
-}
-
-.card {
-    background-color: var(--surface-color);
-    border-radius: 15px;
-    padding: 20px;
-    margin-bottom: 15px;
-    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
-}
-
-.punti-card {
-    text-align: center;
-}
-
-    .punti-card h3 {
-        color: var(--text-sec);
-        font-size: 16px;
-        font-weight: normal;
-    }
-
-.punti-grandi {
-    font-size: 64px;
-    font-weight: bold;
-    color: var(--primary-color);
-    margin: 10px 0;
-}
-
-.valore-euro {
-    font-size: 16px;
-    color: #ddd;
-}
-
-    .valore-euro strong {
-        color: #4caf50;
-        font-size: 18px;
-    }
-
-.barcode-card {
-    text-align: center;
-    background-color: white;
-    color: black;
-}
-
-    .barcode-card p {
-        margin-bottom: 10px;
-        color: #555;
-        font-size: 14px;
-    }
-
-.numero-scheda-text {
-    font-family: monospace;
-    font-size: 16px;
-    letter-spacing: 2px;
-    margin-top: 5px;
-}
-
-.info-card .info-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 10px;
-}
-
-    .info-card .info-row:last-child {
-        margin-bottom: 0;
-    }
-
-.info-card span {
-    color: var(--text-sec);
-}
-
-.promo-banner {
-    background: linear-gradient(45deg, #ff9800, #ff5722);
-    padding: 15px;
-    border-radius: 10px;
-    text-align: center;
-    font-size: 14px;
-    box-shadow: 0 4px 10px rgba(255, 87, 34, 0.3);
-}
-
-/* MODALE */
-.modal {
-    display: none;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100%;
-    height: 100%;
-    background-color: rgba(0,0,0,0.8);
-    z-index: 100;
-    align-items: center;
-    justify-content: center;
-}
-
-    .modal.active {
-        display: flex;
-    }
-
-.modal-content {
-    background-color: var(--surface-color);
-    padding: 25px;
-    border-radius: 15px;
-    width: 90%;
-    max-width: 400px;
-}
-
-    .modal-content h3 {
-        color: #ffeb3b;
-        margin-bottom: 10px;
-    }
-
-    .modal-content p {
-        color: var(--text-sec);
-        font-size: 14px;
-        margin-bottom: 20px;
-        line-height: 1.4;
-    }
-
-    /* --- NUOVE REGOLE --- */
-
-    /* Header con icona utente */
-    .user-header-info {
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-
-    .user-icon {
-        width: 35px;
-        height: 35px;
-        border-radius: 50%;
-        background-color: #333;
-        object-fit: cover;
-    }
-
-    /* Checkbox Login */
-    .input-checkbox {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-bottom: 10px;
-    }
-
-        .input-checkbox input {
-            width: 18px;
-            height: 18px;
-            accent-color: var(--primary-color);
-        }
-
-        .input-checkbox label {
-            color: var(--text-main);
-            font-size: 14px;
-        }
-
-    .warning-text {
-        font-size: 11px !important;
-        color: #888 !important;
-        text-align: left !important;
-        margin-bottom: 20px !important;
-        line-height: 1.3;
-    }
-
-    /* Pulsanti e Modali */
-    .btn-danger {
-        background-color: var(--danger);
-    }
-
-        .btn-danger:hover {
-            background-color: #d32f2f;
-        }
-
-    .text-center {
-        text-align: center;
-    }
-
-    /* Colori dinamici per i titoli dei modali */
-    .modal-title-error {
-        color: var(--danger) !important;
-    }
-
-    .modal-title-success {
-        color: #4caf50 !important;
-    }
-    /* Verde */
-    .modal-title-info {
-        color: var(--primary-color) !important;
-    }
-
-/* --- BARRA DI NAVIGAZIONE INFERIORE --- */
-.bottom-nav {
-    position: fixed;
-    bottom: 0;
-    left: 0;
-    width: 100%;
-    background-color: var(--surface-color);
-    display: flex;
-    justify-content: space-around;
-    padding: 10px 0;
-    padding-bottom: calc(10px + env(safe-area-inset-bottom));
-    box-shadow: 0 -2px 10px rgba(0,0,0,0.5);
-    z-index: 50;
-}
-
-    .bottom-nav.hidden {
-        display: none;
-    }
-
-.nav-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    color: var(--text-sec);
-    font-size: 11px;
-    cursor: pointer;
-    transition: color 0.3s;
-}
-
-.nav-icon {
-    font-size: 22px;
-    margin-bottom: 3px;
-}
-
-.nav-item.active {
-    color: var(--primary-color);
-}
-
-/* Aggiungi padding in basso alle schermate per non farle coprire dalla nav-bar */
-.screen {
-    padding-bottom: 80px;
-}
-
-/* --- SEZIONE MESSAGGI --- */
-.messages-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 15px;
-}
-
-.icon-btn-small {
-    background: none;
-    border: 1px solid #555;
-    color: white;
-    padding: 5px 10px;
-    border-radius: 5px;
-    font-size: 13px;
-    cursor: pointer;
-}
-
-.text-danger {
-    color: var(--danger);
-    border-color: var(--danger);
-}
-
-.hidden {
-    display: none !important;
-}
-
-.messages-container {
-    display: flex;
-    flex-direction: column;
-    gap: 15px;
-    padding-bottom: 20px;
-}
-
-/* --- BARRA CHAT E BOLLE STILE WHATSAPP --- */
-.chat-input-container {
-    position: fixed;
-    bottom: 65px; /* Appena sopra la barra di navigazione */
-    left: 50%;
-    transform: translateX(-50%);
-    width: 100%;
-    max-width: 450px;
-    background-color: var(--surface-color);
-    padding: 10px 15px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    box-shadow: 0 -4px 10px rgba(0,0,0,0.2);
-    z-index: 40;
-}
-
-/* Contenitore a pillola che simula l'input */
-.chat-input-wrapper {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    background-color: #2a2a2a;
-    border-radius: 25px;
-    padding-right: 15px; /* Crea spazio per non far accavallare testo e graffetta */
-}
-
-    /* Trasformiamo l'input in una textarea stile WhatsApp */
-    .chat-input-wrapper textarea {
-        flex: 1 1 100%; /* 🚀 Il vero segreto: cresci, restringiti, prendi il 100% disponibile */
-        width: 100%;
-        min-width: 0;
-        padding: 12px 15px;
-        border: none;
-        background-color: transparent;
-        color: white;
-        font-size: 14px;
-        outline: none;
-        resize: none;
-        line-height: 20px;
-        max-height: 100px;
-        overflow-y: auto;
-        font-family: inherit;
-        margin: 0;
-        align-self: center;
-    }
-
-        /* Nasconde la barra di scorrimento per un look più pulito */
-        .chat-input-wrapper textarea::-webkit-scrollbar {
-            width: 0px;
-            background: transparent;
-        }
-
-/* La graffetta dentro la pillola */
-.chat-attach-inside {
-    flex: 0 0 35px; /* 🚀 Nessuna crescita, nessun restringimento, fisso a 35px */
-    width: 35px;
-    background: none;
-    border: none;
-    color: #8888bb;
-    font-size: 22px;
-    cursor: pointer;
-    padding: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: transform 0.2s, color 0.2s;
-    outline: none !important;
-    -webkit-tap-highlight-color: transparent !important;
-}
-
-    /* Aggiungiamo anche questo blocco per sicurezza extra */
-    .chat-attach-inside:focus,
-    .chat-attach-inside:active {
-        outline: none !important;
-        background-color: transparent !important;
-    }
-
-.chat-send-btn {
-    -webkit-appearance: none !important; /* Blocca le interferenze di iOS/Safari */
-    appearance: none !important;
-    width: 45px !important;
-    height: 45px !important;
-    min-width: 45px !important;
-    max-width: 45px !important;
-    flex-shrink: 0 !important;
-    aspect-ratio: 1 / 1 !important; /* Forza la proporzione quadrata per fare il cerchio */
-    border-radius: 50% !important; /* Raggio al 50% per renderlo tondo */
-    background-color: var(--primary-color) !important;
-    color: white !important;
-    border: none !important;
-    display: flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-    cursor: pointer !important;
-    font-size: 20px !important;
-    padding: 0 !important;
-    margin-left: 5px !important;
-    box-shadow: 0 2px 5px rgba(0,0,0,0.2) !important;
-    transition: transform 0.2s ease-in-out;
-}
-
-    .chat-send-btn:hover {
-        transform: scale(1.05);
-    }
-
-    .chat-send-btn:active {
-        transform: scale(0.95);
-    }
-
-/* Aggiungi padding alla schermata messaggi per non far coprire l'ultimo msg dalla barra input */
-#messages-screen {
-    padding-bottom: 140px;
-}
-
-.msg-wrapper {
-    display: flex;
-    gap: 10px;
-    align-items: flex-end;
-    margin-bottom: 5px;
-    width: 100%;
-}
-
-.msg-bubble-chat {
-    max-width: 85%;
-    padding: 10px 14px;
-    border-radius: 12px;
-    font-size: 14px;
-    position: relative;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
-    display: flex;
-    flex-direction: column;
-    color: #e9edef;
-}
-
-    .msg-bubble-chat.cliente {
-        background-color: #005c4b; /* Verde WA in uscita */
-        border-bottom-right-radius: 0;
-    }
-
-    .msg-bubble-chat.negozio {
-        background-color: #202c33; /* Grigio WA in entrata */
-        border-bottom-left-radius: 0;
-    }
-
-.chat-text {
-    word-wrap: break-word;
-    line-height: 1.4;
-}
-
-.chat-footer {
-    text-align: right;
-    font-size: 10px;
-    color: rgba(255,255,255,0.6);
-    margin-top: 4px;
-}
-
-/* Rimuovi la freccetta/codina dalle bolle delle transazioni per pulizia visiva */
-.msg-wrapper .msg-bubble::before {
-    display: none;
-}
-
-.msg-wrapper .msg-bubble {
-    border-radius: 12px;
-}
-
-/* Stile Bolla WhatsApp Dark */
-.msg-bubble {
-    background-color: #056162; /* Verde WhatsApp Scuro */
-    border-radius: 12px;
-    border-top-left-radius: 0;
-    padding: 12px 15px;
-    position: relative;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.3);
-    color: #e9edef;
-    font-size: 14px;
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-}
-    /* La "codina" della bolla */
-    .msg-bubble::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: -8px;
-        border-top: 10px solid #056162;
-        border-left: 10px solid transparent;
-    }
-
-.msg-content {
-    flex: 1;
-}
-
-.msg-header {
-    font-weight: bold;
-    color: #53bdeb;
-    font-size: 15px;
-    margin-bottom: 5px;
-}
-/* Azzurrino */
-.msg-title {
-    font-weight: bold;
-    margin-bottom: 8px;
-    font-size: 13px;
-    color: #ffffff;
-}
-
-.msg-divider {
-    border-top: 1px dashed rgba(255,255,255,0.2);
-    margin: 8px 0;
-}
-
-.msg-row {
-    display: flex;
-    justify-content: space-between;
-    margin-bottom: 3px;
-    font-size: 13px;
-}
-
-.msg-footer {
-    text-align: right;
-    font-size: 11px;
-    color: rgba(255,255,255,0.6);
-    margin-top: 5px;
-}
-
-/* Checkbox per la selezione multipla */
-.msg-checkbox {
-    display: none;
-    width: 20px;
-    height: 20px;
-    accent-color: var(--danger);
-    margin-top: 5px;
-}
-
-.selection-mode .msg-checkbox {
-    display: block;
-}
-
-.selection-mode .msg-bubble::before {
-    display: none; /* Nascondi coda in modalità selezione */
-}
-
-/* --- BADGE NOTIFICHE (BOLLA ROSSA) --- */
-.badge {
-    position: absolute;
-    top: -5px;
-    right: -10px;
-    background-color: var(--danger);
-    color: white;
-    font-size: 10px;
-    font-weight: bold;
-    border-radius: 50%;
-    padding: 2px 5px;
-    min-width: 18px;
-    text-align: center;
-    box-shadow: 0 2px 4px rgba(0,0,0,0.4);
-    border: 2px solid var(--surface-color); /* Crea un bordo per staccarlo dall'icona */
-    z-index: 10;
-}
-
-    .badge.hidden {
-        display: none !important;
-    }
-
-/* --- ANIMAZIONI E STILE BONUS --- */
-.celebration-bg {
-    background: linear-gradient(135deg, #00ADB5 0%, #024a4b 100%);
-    border: 3px solid #ffeb3b;
-    box-shadow: 0 0 30px rgba(255, 235, 59, 0.4);
-    animation: popIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-}
-
-.bounce-emoji {
-    animation: bounce 2s infinite;
-}
-
-@keyframes popIn {
-    0% {
-        transform: scale(0.5);
-        opacity: 0;
-    }
-
-    100% {
-        transform: scale(1);
-        opacity: 1;
-    }
-}
-
-@keyframes bounce {
-    0%, 20%, 50%, 80%, 100% {
-        transform: translateY(0);
-    }
-
-    40% {
-        transform: translateY(-20px);
-    }
-
-    60% {
-        transform: translateY(-10px);
-    }
-}
-
-button:disabled { opacity: .5; cursor: wait; }
-.chat-text { white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg-bubble-chat img { max-width: 100%; height: auto; border-radius: 8px; }
-#barcode { max-width: 100%; height: auto; }
-#sync-status:not(:empty) { position: fixed; top: 0; left: 0; width: 100%; padding: 8px; background: #553900; text-align: center; z-index: 60; font-size: 12px; }
-.messages-actions { display: flex; gap: 5px; flex-wrap: wrap; }
-.messages-header { gap: 8px; }
-@media (max-width: 380px) { .messages-header { flex-direction: column; align-items: stretch; } }
-
-#foto-status { position: fixed; bottom: 137px; left: 50%; transform: translateX(-50%); max-width: 420px; width: 90%; z-index: 41; padding: 8px; font-size: 12px; }
+/* Fidelity: stile chiaro comune alle due app; cambiano solo i colori [data-tema]. */
+:root{--bg:#F2F3F6;--surface:#fff;--ink:#14161B;--muted:#5F6573;--line:#E1E4EA;--danger:#C62F3B;--danger-soft:#FCEDEE;--r:24px;color-scheme:light}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+/* Un solo blocco per colore: vale per la pagina e per il campione nelle Impostazioni. */
+[data-tema=cobalto]{--brand:#2036D8;--brand-soft:#E3E7FF;--accent:#FFC4D8;--on-accent:#3B0A1F}
+[data-tema=bottiglia]{--brand:#0D4A3A;--brand-soft:#DDEBE4;--accent:#DDF25A;--on-accent:#1C2605}
+[data-tema=prugna]{--brand:#6A1B4D;--brand-soft:#F6E1EC;--accent:#FFB7A0;--on-accent:#3D1206}
+[data-tema=terracotta]{--brand:#A63A1E;--brand-soft:#FBE6DF;--accent:#BFE3F2;--on-accent:#0B2A36}
+[data-tema=petrolio]{--brand:#0B5568;--brand-soft:#DBECF0;--accent:#FFD0B5;--on-accent:#3A1704}
+[data-tema=grafite]{--brand:#23262E;--brand-soft:#E4E6EB;--accent:#B9C4FF;--on-accent:#10163A}
+body{background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI Variable Text","Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.5;min-height:100vh;-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:2px}
+.hidden{display:none!important}.text-center{text-align:center}
+.screen{display:none;max-width:450px;margin:0 auto;min-height:100vh;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(104px + env(safe-area-inset-bottom,0px))}
+.screen.active{display:block}
+h1,h2,h3{line-height:1.15;letter-spacing:-.025em;font-weight:680}
+.eyebrow{font-size:13px;color:var(--muted);font-weight:500}
+button{width:100%;min-height:52px;padding:13px 20px;border:0;border-radius:16px;background:var(--brand);color:#fff;font-weight:620;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+.icon-btn-small{width:auto;min-height:42px;padding:9px 15px;border-radius:999px;background:var(--surface);color:var(--ink);border:1px solid var(--line);font-size:14px;font-weight:580}
+.text-danger{color:var(--danger);background:var(--danger-soft);border-color:transparent}
+.input-group{margin-bottom:16px}
+.input-group label{display:block;font-size:14px;font-weight:580;margin-bottom:7px}
+.input-group input{width:100%;min-height:52px;padding:12px 16px;border-radius:14px;border:1px solid #CBD0DA;background:var(--surface);font-size:16px}
+.input-group input:focus,.chat-input-wrapper:focus-within{outline:0;border-color:var(--brand);box-shadow:0 0 0 3px var(--brand-soft)}
+::placeholder{color:#757B89;opacity:1}
+.input-checkbox{display:flex;align-items:center;gap:11px;min-height:40px;font-size:15px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
+.error-msg{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--danger-soft);color:var(--danger);font-size:14px}
+/* Accesso */
+#login-screen{padding:0}
+.login-top{background:var(--brand);color:#fff;padding:calc(112px + env(safe-area-inset-top,0px)) 26px 62px;position:relative;overflow:hidden}
+.login-top::after,.punti-card::after{content:'';position:absolute;right:-60px;top:-60px;width:164px;height:164px;border-radius:50%;background:var(--accent)}
+.login-top h1{font-size:46px;letter-spacing:-.045em;line-height:1;max-width:6ch;position:relative;z-index:1}
+.login-top h1 span{display:block;font-weight:380}
+.login-top p{margin-top:16px;max-width:24ch;opacity:.88}
+.login-form{background:var(--bg);border-radius:30px 30px 0 0;margin-top:-32px;padding:30px 22px 34px;position:relative;z-index:2}
+.login-form h2{font-size:24px;margin-bottom:20px}
+.warning-text{font-size:13px;color:var(--muted);margin:4px 0 20px 33px}
+.login-recovery{width:100%;margin-top:12px;background:none;border:0;color:var(--brand);min-height:46px}
+/* Home */
+.home-header{margin-bottom:18px}
+.user-header-info{display:flex;align-items:center;gap:12px}
+.user-icon{width:44px;height:44px;border-radius:50%;background:var(--brand);padding:9px}
+.home-header h2{font-size:22px}
+.card{background:var(--surface);border-radius:var(--r);padding:20px;margin-bottom:14px}
+.punti-card{position:relative;overflow:hidden;background:var(--brand);color:#fff;border-radius:28px 28px 0 0;padding:22px 22px 24px;margin:0}
+.punti-card h3{font-size:15px;font-weight:560;letter-spacing:0;position:relative;z-index:1}
+.punti-card::after{width:176px;height:176px;right:-62px;top:-62px}
+.punti-grandi{position:relative;z-index:1;font-size:76px;font-weight:660;line-height:1;letter-spacing:-.055em;margin:48px 0 4px;font-variant-numeric:tabular-nums}
+.hero-unit{font-size:15px;opacity:.85}
+.valore-euro{display:flex;justify-content:space-between;align-items:center;margin-top:22px;padding:12px 16px;border-radius:14px;background:var(--accent);color:var(--on-accent);font-size:15px;font-weight:580}
+.valore-euro strong{font-size:20px;letter-spacing:-.02em}
+.barcode-card{border-radius:0 0 28px 28px;padding:20px 22px 18px;text-align:center;margin-bottom:14px}
+.barcode-card p{font-size:14px;color:var(--muted)}
+#barcode{display:block;max-width:100%;width:270px;height:auto;margin:4px auto 0}
+.barcode-card .numero-scheda-text{font-size:17px;color:var(--ink);font-weight:580;letter-spacing:.12em;font-variant-numeric:tabular-nums}
+.info-card{display:grid;grid-template-columns:1fr 1fr;gap:12px;background:none;padding:0}
+.info-row{background:var(--surface);border-radius:20px;padding:16px 18px;display:flex;flex-direction:column;gap:6px}
+.info-row span{font-size:14px;color:var(--muted)}
+.info-row strong{font-size:20px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.promo-banner{border-radius:20px;padding:16px 18px;background:var(--brand-soft);color:var(--ink)}
+.promo-banner strong,.promo-banner small{display:block}.promo-banner small{font-size:14px;color:var(--muted)}
+/* Messaggi */
+.screen-heading h2{font-size:32px;letter-spacing:-.04em;margin-bottom:2px}
+.screen-heading p{color:var(--muted);font-size:15px}
+.messages-header{margin-bottom:18px}
+.messages-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+#messages-screen{padding-bottom:calc(178px + env(safe-area-inset-bottom,0px))}
+.messages-container{display:flex;flex-direction:column;gap:10px}
+.msg-wrapper{display:flex;align-items:center;gap:12px}
+.msg-checkbox{display:none}.selection-mode .msg-checkbox{display:block}
+.msg-bubble-chat{max-width:86%;padding:13px 16px;border-radius:20px;background:var(--surface);min-width:0}
+.msg-bubble-chat.negozio{border-bottom-left-radius:6px}
+.msg-bubble-chat.cliente{margin-left:auto;background:var(--brand);color:#fff;border-bottom-right-radius:6px}
+.msg-header{display:block;font-size:15px;margin-bottom:4px}
+.msg-row{font-size:15px;color:var(--muted)}
+.chat-text{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-footer{display:block;font-size:12px;color:var(--muted);margin-top:5px}
+.cliente .chat-footer{color:inherit;opacity:.8}
+.msg-bubble-chat img{max-width:100%;border-radius:12px}
+.empty-messages{padding:44px 20px;text-align:center;color:var(--muted)}
+.chat-input-container{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(74px + env(safe-area-inset-bottom,0px));width:100%;max-width:450px;padding:10px 14px;display:flex;gap:10px;align-items:flex-end;background:var(--bg);z-index:40}
+.chat-input-wrapper{flex:1;display:flex;align-items:center;background:var(--surface);border:1px solid #CBD0DA;border-radius:26px;padding-right:8px}
+.chat-input-wrapper textarea{flex:1;min-width:0;border:0;outline:0;background:none;resize:none;padding:12px 18px;max-height:120px;font-size:16px;line-height:24px}
+.chat-attach-inside{width:40px;min-height:40px;padding:0;background:none;color:var(--muted);display:grid;place-items:center}
+.chat-send-btn{width:50px;min-height:50px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center}
+#foto-status{position:fixed;bottom:calc(150px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:90%;max-width:420px;z-index:41;background:var(--ink)}
+/* Impostazioni */
+.settings-header{margin-bottom:20px}
+#settings-screen .card h3{font-size:18px;margin-bottom:12px}
+#settings-screen .input-group{margin-top:14px}
+.temi{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tema{display:flex;flex-direction:column;align-items:center;gap:8px;min-height:92px;padding:12px 4px 10px;border-radius:18px;background:none;color:var(--ink);border:2px solid transparent;font-size:14px;font-weight:560}
+.tema-campione{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,var(--brand) 0 58%,var(--accent) 58%)}
+.tema[aria-pressed=true]{border-color:var(--brand);background:var(--brand-soft)}
+.btn-danger{background:var(--danger)}
+.logout-button{background:var(--danger-soft);color:var(--danger)}
+/* Navigazione e finestre */
+.bottom-nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;display:flex;background:var(--surface);border-top:1px solid var(--line);padding:8px 12px calc(8px + env(safe-area-inset-bottom,0px));z-index:50}
+.nav-item{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:560;color:var(--muted);cursor:pointer;border-radius:14px}
+.nav-icon{display:grid;place-items:center;width:60px;height:32px;border-radius:16px}
+.nav-icon svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.nav-item.active{color:var(--ink)}.nav-item.active .nav-icon{background:var(--accent);color:var(--on-accent)}
+.badge{position:absolute;top:-3px;right:6px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--danger);color:#fff;font-size:11px;font-weight:680;line-height:19px;text-align:center}
+.modal{display:none;position:fixed;inset:0;z-index:100;background:rgba(20,22,27,.5);align-items:flex-end;justify-content:center;padding:14px}
+.modal.active{display:flex}
+.modal-content{width:100%;max-width:420px;background:var(--surface);border-radius:28px;padding:26px 22px 22px;text-align:left}
+.modal-content h3{font-size:22px;margin-bottom:8px}.modal-content p{color:var(--muted);margin-bottom:20px}
+#sync-status:not(:empty){position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;padding:10px 16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;z-index:60}
+@media (max-width:360px){.punti-grandi{font-size:60px}.punti-card::after{width:132px;height:132px;right:-46px;top:-46px}.login-top h1{font-size:42px}}

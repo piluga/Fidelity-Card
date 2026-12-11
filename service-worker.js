@@ -1,7 +1,7 @@
-const CACHE = 'fidelity-app-7158831f7b428b3e'; // FIDELITY_TEMPLATE_VENDITA_SOLO_DUE_V1 // FIDELITY_ELIMINA_CLIENTE_SYNC_V1
-const ASSETS = ['./', './index.html', './style.css', './midnight-gold.css', './avvio.js', './app.js', './firebase-client.js', './firebase-config.js', './dati.js', './foto.js', './jsbarcode.js', './manifest.json', './icone/user-avatar.svg', './icone/icon-192.png', './icone/icon-512.png'];
+const CACHE = 'fidelity-app-0562363cf7d55580'; // FIDELITY_TEMPLATE_VENDITA_SOLO_DUE_V1 // FIDELITY_ELIMINA_CLIENTE_SYNC_V1
+const ASSETS = ['./', './index.html', './style.css', './tema.js', './avvio.js', './app.js', './firebase-client.js', './firebase-config.js', './dati.js', './foto.js', './jsbarcode.js', './manifest.json', './icone/user-avatar.svg', './icone/icon-192.png', './icone/icon-512.png'];
 const urls = new Set(ASSETS.map(path => new URL(path, self.registration.scope).href));
-self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS))));
+self.addEventListener('install', event => event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(ASSETS.map(path => new Request(path, { cache: 'reload' }))))));
 self.addEventListener('activate', event => event.waitUntil((async () => {
     for (const key of await caches.keys()) if (key.startsWith('fidelity-app-') && key !== CACHE) await caches.delete(key);
     await self.clients.claim();
