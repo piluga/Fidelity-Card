@@ -35,6 +35,7 @@ function gestisciErrore(error, gen) {
 }
 function naviga(id) {
     if (id !== 'login-screen' && !profilo) return;
+    if (id !== screen) scrollTo(0, 0); // Ogni pagina si apre dall'inizio.
     screen = id;
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
@@ -342,18 +343,44 @@ window.addEventListener('online', riprovaAccesso);
 document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
 });
+// Swipe tra le pagine: il contenuto segue il dito. La CSS touch-action lascia al browser il solo scorrimento verticale.
+const PAGINE = ['dashboard-screen','messages-screen','settings-screen'];
+const menoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
+// Si muovono intestazione e contenuto, non la schermata: la barra per scrivere è fissa e deve restare ferma.
+const partiPagina = () => [...document.querySelectorAll('.screen.active > header, .screen.active > main')];
+const anima = da => { if (!menoMovimento.matches) partiPagina().forEach(el => el.animate([{ transform:'translateX(' + da + 'px)' },{ transform:'none' }],{ duration:240,easing:'cubic-bezier(.2,.8,.2,1)' })); };
 let gesto = null;
+function spostaPagina(px) { partiPagina().forEach(el => { el.style.transform = px ? 'translateX(' + px + 'px)' : ''; }); }
+function fineGesto(event, annullato) {
+    if (!gesto || event.pointerId !== gesto.id) return;
+    const { dx, inizio, orizzontale } = gesto; gesto = null;
+    if (!orizzontale) return;
+    spostaPagina(0);
+    const prossima = PAGINE[PAGINE.indexOf(screen) + (dx < 0 ? 1 : -1)], veloce = Math.abs(dx) > 40 && Math.abs(dx) / (event.timeStamp - inizio) > 0.5;
+    if (!annullato && profilo && prossima && (veloce || Math.abs(dx) > Math.min(120, innerWidth * 0.28))) {
+        naviga(prossima); anima(dx < 0 ? innerWidth * 0.6 : innerWidth * -0.6);
+    } else anima(prossima ? dx : dx / 4);
+}
 document.addEventListener('pointerdown', event => {
-    if (!event.target.closest('input,textarea,button,a')) gesto = { x:event.clientX,y:event.clientY };
+    if (event.pointerType === 'mouse') return;
+    if (!event.isPrimary) { if (gesto?.orizzontale) spostaPagina(0); gesto = null; return; }
+    if (!profilo || document.querySelector('.modal.active') || event.target.closest('input,textarea,.bottom-nav,.chat-input-container')) return;
+    gesto = { id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, inizio:event.timeStamp, orizzontale:false };
 });
-document.addEventListener('pointerup', event => {
-    if (!gesto) return;
-    const dx = event.clientX - gesto.x, dy = event.clientY - gesto.y; gesto = null;
-    if (!profilo || Math.abs(dx) < 80 || Math.abs(dy) > Math.abs(dx) / 2) return;
-    const screens = ['dashboard-screen','messages-screen','settings-screen'];
-    naviga(screens[Math.max(0,Math.min(2,screens.indexOf(screen) + (dx < 0 ? 1 : -1)))]);
+document.addEventListener('pointermove', event => {
+    if (!gesto || event.pointerId !== gesto.id) return;
+    const dx = event.clientX - gesto.x, dy = event.clientY - gesto.y;
+    if (!gesto.orizzontale) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) { gesto = null; return; }
+        if (Math.abs(dx) < 12) return;
+        gesto.orizzontale = true;
+    }
+    gesto.dx = dx;
+    const esiste = PAGINE[PAGINE.indexOf(screen) + (dx < 0 ? 1 : -1)];
+    if (!menoMovimento.matches) spostaPagina(esiste ? dx : dx / 4); // Ai due estremi oppone resistenza.
 });
-document.addEventListener('pointercancel', () => { gesto = null; });
+document.addEventListener('pointerup', event => fineGesto(event, false));
+document.addEventListener('pointercancel', event => fineGesto(event, true));
 $('messages-container').addEventListener('change', aggiornaSelezione);
 // Safari su iPhone ignora user-scalable: blocca qui il pizzico per ingrandire.
 document.addEventListener('gesturestart', event => event.preventDefault());

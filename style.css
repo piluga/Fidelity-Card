@@ -1,7 +1,7 @@
 /* Fidelity: stile chiaro comune alle due app; cambiano solo i colori [data-tema]. */
 :root{--bg:#F2F3F6;--surface:#fff;--ink:#14161B;--muted:#5F6573;--line:#E1E4EA;--danger:#C62F3B;--danger-soft:#FCEDEE;--r:24px;color-scheme:light}
 *{box-sizing:border-box;margin:0;padding:0}
-html,body{touch-action:pan-x pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+html,body{touch-action:pan-y;-webkit-text-size-adjust:100%;text-size-adjust:100%}
 /* Un solo blocco per colore: vale per la pagina e per il campione nelle Impostazioni. */
 [data-tema=cobalto]{--brand:#2036D8;--brand-soft:#E3E7FF;--accent:#FFC4D8;--on-accent:#3B0A1F}
 [data-tema=bottiglia]{--brand:#0D4A3A;--brand-soft:#DDEBE4;--accent:#DDF25A;--on-accent:#1C2605}
@@ -14,7 +14,7 @@ button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:3px solid color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:2px}
 .hidden{display:none!important}.text-center{text-align:center}
 .screen{display:none;max-width:450px;margin:0 auto;min-height:100vh;padding:calc(18px + env(safe-area-inset-top,0px)) 18px calc(104px + env(safe-area-inset-bottom,0px))}
-.screen.active{display:block}
+.screen.active{display:block;overflow-x:clip}
 h1,h2,h3{line-height:1.15;letter-spacing:-.025em;font-weight:680}
 .eyebrow{font-size:13px;color:var(--muted);font-weight:500}
 button{width:100%;min-height:52px;padding:13px 20px;border:0;border-radius:16px;background:var(--brand);color:#fff;font-weight:620;cursor:pointer}
