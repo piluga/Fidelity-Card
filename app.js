@@ -364,7 +364,7 @@ function fineGesto(event, annullato) {
 document.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') return;
     if (!event.isPrimary) { if (gesto?.orizzontale) spostaPagina(0); gesto = null; return; }
-    if (!profilo || document.querySelector('.modal.active') || event.target.closest('input,textarea,.bottom-nav,.chat-input-container')) return;
+    if (!profilo || document.querySelector('.modal.active') || event.target.closest('input,textarea,.bottom-nav,.chat-input-container,#aggiornamento')) return;
     gesto = { id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, inizio:event.timeStamp, orizzontale:false };
 });
 document.addEventListener('pointermove', event => {
@@ -417,10 +417,50 @@ async function rimuoviArchivioLegacy() {
 document.querySelector('[data-action=foto]').classList.toggle('hidden', !fotoAttive);
 // Pulizia in secondo piano: se la memoria locale non è disponibile l'accesso resta possibile e si riprova al prossimo avvio.
 rimuoviArchivioLegacy().catch(() => {});
+// Avviso di nuova versione. Il controllo parte all'apertura e quando l'app torna in primo piano.
+async function seguiAggiornamenti() {
+    const sw = navigator.serviceWorker, registrazione = await sw.register('./service-worker.js');
+    let conVersione = !!sw.controller, richiesto = false, rimandato = false, controllo = Date.now();
+    const mostra = () => {
+        if (rimandato) return;
+        $('aggiornamento-testo').textContent = 'È pronta una nuova versione dell’app.';
+        $('btn-aggiorna').textContent = 'Aggiorna ora'; $('aggiornamento').classList.remove('hidden');
+    };
+    // Alla prima installazione non c'è una versione precedente: nessun avviso.
+    const verifica = () => { if (registrazione.waiting && sw.controller) mostra(); };
+    const segui = worker => worker?.addEventListener('statechange', () => { if (worker.state === 'installed') verifica(); });
+    registrazione.addEventListener('updatefound', () => segui(registrazione.installing));
+    segui(registrazione.installing); verifica();
+    sw.addEventListener('controllerchange', () => {
+        if (richiesto) location.reload();
+        else if (conVersione) mostra(); // Aggiornata da un'altra finestra: qui si ricarica solo su richiesta.
+        conVersione = true;
+    });
+    $('btn-aggiorna-dopo').addEventListener('click', () => { rimandato = true; $('aggiornamento').classList.add('hidden'); });
+    $('btn-aggiorna').addEventListener('click', () => {
+        const button = $('btn-aggiorna');
+        if (invio) { $('aggiornamento-testo').textContent = 'Invio del messaggio in corso: riprova tra un momento.'; return; }
+        const perdite = [];
+        if ($('chat-text-input').value.trim() || foto) perdite.push('Hai un messaggio non inviato: aggiornando andrà perso.');
+        if (profilo && !ricorda) perdite.push('Dopo l’aggiornamento dovrai accedere di nuovo.');
+        if (perdite.length && button.textContent !== 'Aggiorna comunque') {
+            $('aggiornamento-testo').textContent = perdite.join(' '); button.textContent = 'Aggiorna comunque'; return;
+        }
+        richiesto = true; button.disabled = true; button.textContent = 'Aggiornamento…';
+        if (!registrazione.waiting) { location.reload(); return; }
+        registrazione.waiting.postMessage('ATTIVA');
+        setTimeout(() => location.reload(), 8000); // Se il browser non segnala il cambio.
+    });
+    document.addEventListener('visibilitychange', () => {
+        if (document.hidden || Date.now() - controllo < 10 * 60 * 1000) return;
+        controllo = Date.now(); registrazione.update().catch(() => {}); // Senza rete si riprova più avanti.
+    });
+}
+if ('serviceWorker' in navigator) seguiAggiornamenti().catch(() => {
+    $('sync-status').textContent = 'Installazione offline non disponibile. L’app resta utilizzabile online.';
+});
 $('btn-login').disabled = true;
 const accessoSalvato = leggiLocale(SESSION_KEY,null);
 if (accessoSalvato) await login(accessoSalvato);
 $('btn-login').disabled = false;
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(() => {
-    $('sync-status').textContent = 'Installazione offline non disponibile. L’app resta utilizzabile online.';
-});
+

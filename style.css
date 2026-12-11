@@ -111,3 +111,10 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .modal-content h3{font-size:22px;margin-bottom:8px}.modal-content p{color:var(--muted);margin-bottom:20px}
 #sync-status:not(:empty){position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;padding:10px 16px;background:var(--ink);color:#fff;font-size:13px;text-align:center;z-index:60}
 @media (max-width:360px){.punti-grandi{font-size:60px}.punti-card::after{width:132px;height:132px;right:-46px;top:-46px}.login-top h1{font-size:42px}}
+/* Avviso di nuova versione */
+#aggiornamento{position:fixed;top:calc(12px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);width:calc(100% - 24px);max-width:426px;padding:16px 18px;border-radius:22px;background:var(--ink);color:#fff;box-shadow:0 12px 32px rgba(20,22,27,.28);z-index:70}
+#sync-status:not(:empty)~#aggiornamento{top:calc(64px + env(safe-area-inset-top,0px))}
+#aggiornamento p{font-size:14px;opacity:.85;margin:2px 0 14px}
+#aggiornamento div{display:flex;gap:8px}
+#aggiornamento button{flex:1;min-height:44px;padding:9px 12px;border-radius:14px;font-size:15px;background:var(--accent);color:var(--on-accent)}
+#aggiornamento #btn-aggiorna-dopo{flex:none;width:auto;padding-inline:18px;background:none;color:#fff;border:1px solid rgba(255,255,255,.35)}
