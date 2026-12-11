@@ -7,6 +7,9 @@
   "background_color": "#F2F3F6",
   "theme_color": "#2036D8",
   "orientation": "portrait",
+  "related_applications": [
+    { "platform": "webapp", "url": "https://piluga.github.io/Fidelity-Card/manifest.json" }
+  ],
   "icons": [
     {
       "src": "icone/icon-192.png",
@@ -19,6 +22,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "icone/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

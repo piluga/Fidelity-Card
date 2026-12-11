@@ -30,7 +30,7 @@ button:disabled{opacity:.45;cursor:default}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .error-msg{display:none;margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--danger-soft);color:var(--danger);font-size:14px}
 /* Accesso */
-#login-screen{padding:0}
+#login-screen,#installa-screen{padding:0}
 .login-top{background:var(--brand);color:#fff;padding:calc(112px + env(safe-area-inset-top,0px)) 26px 62px;position:relative;overflow:hidden}
 .login-top::after,.punti-card::after{content:'';position:absolute;right:-60px;top:-60px;width:164px;height:164px;border-radius:50%;background:var(--accent)}
 .login-top h1{font-size:46px;letter-spacing:-.045em;line-height:1;max-width:6ch;position:relative;z-index:1}
@@ -118,3 +118,12 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 #aggiornamento div{display:flex;gap:8px}
 #aggiornamento button{flex:1;min-height:44px;padding:9px 12px;border-radius:14px;font-size:15px;background:var(--accent);color:var(--on-accent)}
 #aggiornamento #btn-aggiorna-dopo{flex:none;width:auto;padding-inline:18px;background:none;color:#fff;border:1px solid rgba(255,255,255,.35)}
+/* Pagina di installazione aperta dal QR code */
+#installa-screen section p{color:var(--muted);margin-bottom:20px}
+#installa-screen h2{margin-bottom:10px}
+.pulsante{display:block;min-height:52px;padding:14px 20px;border-radius:16px;background:var(--brand);color:#fff;font-weight:620;text-align:center;text-decoration:none}
+.solo-browser{display:block;padding:14px;margin-top:8px;text-align:center;color:var(--brand);font-weight:580;text-decoration:none}
+.passi{list-style:none;counter-reset:passo;margin:16px 0 22px}
+.passi li{counter-increment:passo;position:relative;padding:5px 0 5px 48px;min-height:36px;margin-bottom:14px}
+.passi li::before{content:counter(passo);position:absolute;left:0;top:0;width:34px;height:34px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:680;line-height:34px;text-align:center}
+.passi svg{width:22px;height:22px;vertical-align:-5px;fill:none;stroke:var(--brand);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
