@@ -99,13 +99,14 @@
 
     <div id="messages-screen" class="screen">
         <header class="messages-header">
-            <div class="screen-heading"><h2>Messaggi e movimenti</h2><p>Le comunicazioni del tuo negozio</p></div>
-            <div class="messages-actions">
-                <button class="icon-btn-small" data-action="seleziona" id="btn-select-msg">Seleziona</button>
-                <button class="icon-btn-small hidden" data-action="selezionaTutti" id="btn-select-all-msg">Seleziona tutti</button>
-                <button class="icon-btn-small text-danger hidden" data-action="elimina" id="btn-elimina-msg">Elimina</button>
-            </div>
+            <div class="screen-heading"><h2>Messaggi e movimenti</h2><p>Tieni premuto un messaggio per selezionarlo</p></div>
         </header>
+        <div id="barra-selezione" class="barra-selezione hidden" role="toolbar" aria-label="Messaggi selezionati">
+            <button class="barra-icona" data-action="annullaSelezione" aria-label="Annulla selezione"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+            <span id="conteggio-selezione" aria-live="polite">0</span>
+            <button class="barra-testo" data-action="selezionaTutti" id="btn-select-all-msg">Seleziona tutti</button>
+            <button class="barra-icona" data-action="elimina" id="btn-elimina-msg" aria-label="Elimina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>
+        </div>
 
         <main id="messages-container" class="messages-container">
             <div class="empty-messages text-center hidden" id="empty-msg-state">

@@ -75,7 +75,18 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 #messages-screen{padding-bottom:calc(178px + env(safe-area-inset-bottom,0px))}
 .messages-container{display:flex;flex-direction:column;gap:10px}
 .msg-wrapper{display:flex;align-items:center;gap:12px}
-.msg-checkbox{display:none}.selection-mode .msg-checkbox{display:block}
+.msg-checkbox{display:none}
+.msg-wrapper{margin:0 -18px;padding:3px 18px;transition:background .15s}
+.msg-wrapper.selezionato{background:color-mix(in srgb,var(--brand) 16%,transparent)}
+.selection-mode .msg-wrapper{cursor:pointer}
+.barra-selezione{position:fixed;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:450px;z-index:60;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top,0px)) 10px 8px;background:var(--brand);color:#fff;box-shadow:0 4px 18px rgba(20,22,27,.22);animation:barraEntra .16s ease-out}
+@keyframes barraEntra{from{opacity:0;transform:translate(-50%,-100%)}}
+#conteggio-selezione{flex:1;font-size:21px;font-weight:640;padding-left:4px;font-variant-numeric:tabular-nums}
+.barra-icona{width:46px;min-height:46px;padding:0;border-radius:50%;background:none;display:grid;place-items:center;flex:none}
+.barra-icona svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.barra-testo{width:auto;min-height:40px;padding:8px 14px;border-radius:999px;background:rgba(255,255,255,.16);font-size:14px}
+.barra-selezione button:disabled{opacity:.45}
+@media (prefers-reduced-motion:reduce){.barra-selezione{animation:none}}
 .msg-bubble-chat{max-width:86%;padding:13px 16px;border-radius:20px;background:var(--surface);min-width:0}
 .msg-bubble-chat.negozio{border-bottom-left-radius:6px}
 .msg-bubble-chat.cliente{margin-left:auto;background:var(--brand);color:#fff;border-bottom-right-radius:6px}
@@ -157,3 +168,47 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 #tabella-orari tr.oggi th,#tabella-orari tr.oggi td{background:var(--brand-soft)}
 #tabella-orari tr.oggi th{border-radius:10px 0 0 10px}#tabella-orari tr.oggi td:last-child{border-radius:0 10px 10px 0}
 .orari-chiuso{color:var(--muted)}
+/* Comportamento da app: niente selezione del testo, menu del tocco prolungato, trascina-per-aggiornare né rimbalzo. */
+html,body{overscroll-behavior:none}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img,svg{-webkit-user-drag:none}
+/* Pagine alte quanto lo schermo visibile; in fondo solo lo spazio della barra di navigazione. */
+.screen{min-height:100vh;min-height:100dvh;padding-bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+/* Schermi meno alti: Home e Orari si compattano per stare in una schermata senza scorrere. */
+@media (max-height:900px){
+  .home-header{margin-bottom:14px}
+  .punti-card{padding:18px 22px 20px}
+  .punti-grandi{margin:22px 0 2px;font-size:68px}
+  .valore-euro{margin-top:16px;padding:10px 16px}
+  .barcode-card{padding:14px 22px 14px}
+  .info-row{padding:12px 16px;gap:2px}
+  .promo-banner{padding:12px 18px}
+}
+@media (max-height:780px){
+  .user-icon{width:42px;height:42px;padding:9px}
+  .home-header h2{font-size:20px}
+  .home-header{margin-bottom:10px}
+  .punti-card{padding:16px 20px}
+  .punti-grandi{margin:12px 0 0;font-size:54px}
+  .valore-euro{margin-top:12px}
+  .barcode-card{padding:10px 20px}
+  .info-row{padding:10px 14px}
+  .promo-banner{padding:10px 16px}
+  .card:not(.punti-card),.stato-negozio{margin-bottom:10px}
+  .info-row strong{font-size:18px}
+  .settings-header{margin-bottom:14px}
+  .screen-heading h2{font-size:28px}
+  .stato-negozio{padding:14px 18px}
+  #tabella-orari th,#tabella-orari td{padding:8px 6px}
+}
+@media (max-height:700px){
+  .promo-banner{display:none}
+  .punti-grandi{margin-top:6px}
+  .screen-heading p{display:none}
+  .stato-negozio strong{font-size:20px}
+  #orari-screen .card{padding:16px}
+  #tabella-orari th,#tabella-orari td{padding:6px 6px}
+}
+/* Schermi stretti: saldo e cerchio colorato restano separati anche con le regole per gli schermi bassi. */
+@media (max-width:360px){.punti-grandi{font-size:54px}.punti-card::after{width:124px;height:124px;right:-46px;top:-46px}}

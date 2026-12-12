@@ -38,6 +38,7 @@ function gestisciErrore(error, gen) {
 function naviga(id) {
     if (id !== 'login-screen' && !profilo) return;
     if (id !== screen) scrollTo(0, 0); // Ogni pagina si apre dall'inizio.
+    if (id !== 'messages-screen' && selezione) annullaSelezione();
     screen = id;
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
@@ -97,7 +98,7 @@ setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStat
 function logout() {
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
-    prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
+    prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false; $('barra-selezione').classList.add('hidden'); if (passoSelezione) { passoSelezione = false; history.back(); }
     foto = null; liberaImmagini(); letturaStato++; mostraStato('attesa'); $('foto-status').classList.add('hidden');
     mostraAvatar('');
     document.querySelectorAll('.modal').forEach(el => el.classList.remove('active'));
@@ -158,7 +159,6 @@ function renderMessaggi() {
     liberaImmagini();
     const selected = new Set([...container.querySelectorAll('input:checked')].map(el => el.value));
     container.replaceChildren(); container.classList.toggle('selection-mode', selezione);
-    $('btn-select-msg').textContent = selezione ? 'Annulla' : 'Seleziona';
     const all = messaggiVisibili();
     if (!all.length) container.append(nodo('p', 'empty-messages', 'Nessun messaggio visibile.'));
     for (const m of all) {
@@ -210,12 +210,32 @@ function renderMessaggi() {
 }
 function aggiornaSelezione() {
     const caselle = [...$('messages-container').querySelectorAll('.msg-checkbox')], scelte = caselle.filter(el => el.checked).length;
+    // Come su WhatsApp: tolto l'ultimo messaggio scelto, la selezione si chiude.
+    if (selezione && !scelte && !eliminazioneInCorso) selezione = false;
+    if (!selezione) caselle.forEach(el => { el.checked = false; });
+    $('messages-container').classList.toggle('selection-mode', selezione);
+    for (const el of caselle) {
+        const wrapper = el.closest('.msg-wrapper');
+        wrapper.classList.toggle('selezionato', selezione && el.checked);
+        if (selezione) wrapper.setAttribute('aria-selected', String(el.checked)); else wrapper.removeAttribute('aria-selected');
+    }
     const tutti = $('btn-select-all-msg'), elimina = $('btn-elimina-msg');
-    tutti.classList.toggle('hidden', !selezione); elimina.classList.toggle('hidden', !selezione);
+    $('barra-selezione').classList.toggle('hidden', !selezione);
+    $('conteggio-selezione').textContent = String(scelte);
     tutti.textContent = caselle.length && scelte === caselle.length ? 'Deseleziona tutti' : 'Seleziona tutti';
     tutti.disabled = eliminazioneInCorso || !caselle.length; elimina.disabled = eliminazioneInCorso || !scelte;
-    elimina.textContent = eliminazioneInCorso ? 'Eliminazione…' : scelte ? 'Elimina (' + scelte + ')' : 'Elimina';
+    elimina.setAttribute('aria-label', eliminazioneInCorso ? 'Eliminazione in corso' : 'Elimina ' + (scelte === 1 ? '1 messaggio' : scelte + ' messaggi'));
+    // Il tasto Indietro del telefono chiude la selezione: finita la selezione si toglie il passo aggiunto alla cronologia.
+    // history.back() è asincrono: la variabile evita un secondo passo indietro, che chiuderebbe l'app.
+    if (!selezione && passoSelezione) { passoSelezione = false; history.back(); }
 }
+let passoSelezione = false;
+function scegliMessaggio(wrapper) {
+    const casella = wrapper?.querySelector('.msg-checkbox'); if (!casella) return;
+    if (!selezione) { selezione = true; if (!passoSelezione) { passoSelezione = true; history.pushState({ selezioneMessaggi:true }, ''); } }
+    casella.checked = !casella.checked; aggiornaSelezione();
+}
+function annullaSelezione() { if (!selezione || eliminazioneInCorso) return; selezione = false; aggiornaSelezione(); }
 // FIDELITY_ELIMINA_CLIENTE_SYNC_V1: conferma e sincronizzazione tra dispositivi.
 function aggiornaEliminati(next) {
     eliminati = new Set(Object.entries(next?.messaggiEliminati ?? {})
@@ -357,7 +377,7 @@ async function invia() {
 }
 const actions = {
     login: () => login(), logout, invia,
-    seleziona: () => { selezione = !selezione; renderMessaggi(); }, elimina: eliminaSelezionati,
+    annullaSelezione, elimina: eliminaSelezionati,
     selezionaTutti: () => {
         const caselle = [...$('messages-container').querySelectorAll('.msg-checkbox')], attiva = caselle.some(el => !el.checked);
         caselle.forEach(el => { el.checked = attiva; }); aggiornaSelezione();
@@ -440,7 +460,7 @@ function fineGesto(event, annullato) {
 document.addEventListener('pointerdown', event => {
     if (event.pointerType === 'mouse') return;
     if (!event.isPrimary) { if (gesto?.orizzontale) spostaPagina(0); gesto = null; return; }
-    if (!profilo || document.querySelector('.modal.active') || event.target.closest('input,textarea,.bottom-nav,.chat-input-container,#aggiornamento')) return;
+    if (!profilo || selezione || document.querySelector('.modal.active') || event.target.closest('input,textarea,.bottom-nav,.chat-input-container,#aggiornamento,#barra-selezione')) return;
     gesto = { id:event.pointerId, x:event.clientX, y:event.clientY, dx:0, inizio:event.timeStamp, orizzontale:false };
 });
 document.addEventListener('pointermove', event => {
@@ -458,8 +478,41 @@ document.addEventListener('pointermove', event => {
 document.addEventListener('pointerup', event => fineGesto(event, false));
 document.addEventListener('pointercancel', event => fineGesto(event, true));
 $('messages-container').addEventListener('change', aggiornaSelezione);
+// Selezione dei messaggi come su WhatsApp: pressione lunga per iniziare, poi un tocco aggiunge o toglie.
+const PRESSIONE_LUNGA = 450;
+let pressione = null, ignoraClic = false;
+const fermaPressione = () => { if (pressione) clearTimeout(pressione.timer); pressione = null; };
+$('messages-container').addEventListener('pointerdown', event => {
+    fermaPressione();
+    const wrapper = event.target.closest('.msg-wrapper');
+    if (!wrapper || selezione || eliminazioneInCorso || event.button > 0 || !event.isPrimary) return;
+    pressione = { id:event.pointerId, x:event.clientX, y:event.clientY, timer:setTimeout(() => {
+        pressione = null; ignoraClic = true;
+        if (gesto?.orizzontale) spostaPagina(0);
+        gesto = null; // Non è uno scorrimento tra le pagine.
+        navigator.vibrate?.(25);
+        scegliMessaggio(wrapper);
+    }, PRESSIONE_LUNGA) };
+});
+document.addEventListener('pointermove', event => {
+    if (pressione && event.pointerId === pressione.id && Math.hypot(event.clientX - pressione.x, event.clientY - pressione.y) > 10) fermaPressione();
+});
+for (const tipo of ['pointerup','pointercancel']) document.addEventListener(tipo, fermaPressione);
+addEventListener('scroll', fermaPressione, { passive:true });
+$('messages-container').addEventListener('click', event => {
+    if (ignoraClic) { ignoraClic = false; event.preventDefault(); event.stopPropagation(); return; }
+    if (!selezione) return;
+    const wrapper = event.target.closest('.msg-wrapper'); if (!wrapper) return;
+    event.preventDefault(); event.stopPropagation(); // In selezione un tocco non apre foto o collegamenti.
+    if (!eliminazioneInCorso) scegliMessaggio(wrapper);
+}, true);
+addEventListener('popstate', () => { passoSelezione = false; if (selezione && !eliminazioneInCorso) { selezione = false; aggiornaSelezione(); } });
 // Safari su iPhone ignora user-scalable: blocca qui il pizzico per ingrandire.
 document.addEventListener('gesturestart', event => event.preventDefault());
+// Come in un'app: niente menu del tocco prolungato né trascinamento di immagini, tranne nei campi di testo.
+const campoTesto = el => el instanceof Element && !!el.closest('input,textarea,[contenteditable=true]');
+document.addEventListener('contextmenu', event => { if (!campoTesto(event.target)) event.preventDefault(); });
+document.addEventListener('dragstart', event => { if (!campoTesto(event.target)) event.preventDefault(); });
 
 // Colore dell'app: vale per questo dispositivo, si applica subito e resta anche dopo l'uscita.
 const tema = globalThis.FidelityTema;
