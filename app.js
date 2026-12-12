@@ -2,6 +2,8 @@ import { firebaseConfig, fotoAttive } from './firebase-config.js';
 import { creaClient } from './firebase-client.js';
 import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti } from './dati.js';
 import { preparaAvatar, preparaFoto } from './foto.js';
+import { orari as orariNegozio } from './orari.js';
+import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from './stato-negozio.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -41,12 +43,62 @@ function naviga(id) {
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
     $('bottom-nav').classList.toggle('hidden', !profilo);
     if (id === 'messages-screen') { renderMessaggi(); aggiornaBadge(); }
+    if (id === 'orari-screen') { renderOrari(); leggiStato(); leggiOrari(); }
 }
+// Sezione Orari
+let letturaStato = 0;
+const STATI = {
+    attesa: ['Verifica in corso…', ''],
+    aperto: ['Aperto ora', 'Il negozio è aperto in questo momento.'],
+    chiuso: ['Chiuso', 'Il negozio è chiuso in questo momento.'],
+    sconosciuto: ['Stato non disponibile', 'Non riusciamo a sapere se il negozio è aperto. Riprova più tardi.']
+};
+function mostraStato(stato, controllato) {
+    $('stato-negozio').dataset.stato = stato;
+    $('stato-titolo').textContent = STATI[stato][0];
+    $('stato-dettaglio').textContent = STATI[stato][1] + (controllato ? ' Verificato alle ' + controllato.toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }) + '.' : '');
+}
+async function leggiStato() {
+    if (!profilo) return;
+    const turno = ++letturaStato, gen = generazione;
+    if ($('stato-negozio').dataset.stato === 'attesa') mostraStato('attesa');
+    let stato = 'sconosciuto';
+    try { stato = interpretaStato(await api.statoNegozio()); } catch { /* Senza regola pubblicata o senza rete: stato non disponibile. */ }
+    if (turno === letturaStato && gen === generazione) mostraStato(stato, new Date());
+}
+// Orari del gestionale, ricordati per mostrarli anche senza rete; in mancanza quelli di riserva di orari.js.
+const CHIAVE_ORARI = (document.documentElement.dataset.sessione || 'fidelity') + '.orari';
+let orariCloud = (() => { try { return orariDaCloud(JSON.parse(localStorage.getItem(CHIAVE_ORARI))); } catch { return null; } })();
+async function leggiOrari() {
+    if (!profilo) return;
+    const gen = generazione;
+    let dato;
+    try { dato = await api.orariNegozio(); } catch { return; } // Senza rete o regola: restano gli ultimi orari noti.
+    if (gen !== generazione) return;
+    orariCloud = orariDaCloud(dato);
+    try { if (orariCloud) localStorage.setItem(CHIAVE_ORARI, JSON.stringify(dato)); else localStorage.removeItem(CHIAVE_ORARI); } catch { /* Memoria piena: restano in memoria. */ }
+    if (screen === 'orari-screen') renderOrari();
+}
+function renderOrari() {
+    const elenco = orariCloud || orariValidi(orariNegozio), oggi = indiceGiorno(new Date());
+    $('orari-mancanti').classList.toggle('hidden', !!elenco); $('tabella-orari').classList.toggle('hidden', !elenco);
+    if (!elenco) return;
+    $('righe-orari').replaceChildren(...elenco.map((fasce, i) => {
+        const riga = document.createElement('tr'), giorno = nodo('th', '', GIORNI[i]); giorno.scope = 'row';
+        if (i === oggi) { riga.className = 'oggi'; riga.setAttribute('aria-current', 'date'); }
+        const fascia = f => f ? f[0] + '–' + f[1] : '—';
+        if (!fasce.length) { const chiuso = nodo('td', 'orari-chiuso', 'Chiuso'); chiuso.colSpan = 2; riga.append(giorno, chiuso); }
+        else riga.append(giorno, nodo('td', '', fascia(fasce[0])), nodo('td', '', fasce.slice(1).map(fascia).join(', ') || '—'));
+        return riga;
+    }));
+}
+setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 60000);
+
 function logout() {
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
     prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false;
-    foto = null; liberaImmagini(); $('foto-status').classList.add('hidden');
+    foto = null; liberaImmagini(); letturaStato++; mostraStato('attesa'); $('foto-status').classList.add('hidden');
     mostraAvatar('');
     document.querySelectorAll('.modal').forEach(el => el.classList.remove('active'));
     document.querySelectorAll('input:not([type=checkbox]), textarea').forEach(el => { el.value = ''; el.disabled = false; });
@@ -362,13 +414,13 @@ $('avatar-input').addEventListener('change', async event => {
         mostraAvatar(url);
     } catch (error) { if (gen === generazione) avviso(error.message); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo) aggiorna(true); else riprovaAccesso(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo && screen === 'orari-screen') { leggiStato(); leggiOrari(); } if (profilo) aggiorna(true); else riprovaAccesso(); });
 window.addEventListener('online', riprovaAccesso);
 document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
 });
 // Swipe tra le pagine: il contenuto segue il dito. La CSS touch-action lascia al browser il solo scorrimento verticale.
-const PAGINE = ['dashboard-screen','messages-screen','settings-screen'];
+const PAGINE = ['dashboard-screen','orari-screen','messages-screen','settings-screen'];
 const menoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Si muovono intestazione e contenuto, non la schermata: la barra per scrivere è fissa e deve restare ferma.
 const partiPagina = () => [...document.querySelectorAll('.screen.active > header, .screen.active > main')];

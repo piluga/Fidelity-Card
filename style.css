@@ -139,3 +139,21 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 #avvio-screen p{font-size:15px;opacity:.88}
 @keyframes respira{50%{transform:scale(.92);opacity:.8}}
 @media (prefers-reduced-motion:reduce){#avvio-screen img{animation:none}}
+/* Sezione Orari */
+.stato-negozio{display:flex;align-items:center;gap:14px;padding:18px 20px;border-radius:var(--r);margin-bottom:14px;background:var(--surface)}
+.stato-negozio strong{display:block;font-size:22px;letter-spacing:-.02em}
+.stato-negozio small{display:block;font-size:14px;color:var(--muted);margin-top:2px}
+.stato-punto{flex:none;width:16px;height:16px;border-radius:50%;background:#A3A9B5}
+.stato-negozio[data-stato=aperto]{background:#E2F4E8}.stato-negozio[data-stato=aperto] .stato-punto{background:#1C7C45;box-shadow:0 0 0 6px rgba(28,124,69,.18)}
+.stato-negozio[data-stato=aperto] strong{color:#14592F}
+.stato-negozio[data-stato=chiuso]{background:var(--danger-soft)}.stato-negozio[data-stato=chiuso] .stato-punto{background:var(--danger)}
+.stato-negozio[data-stato=chiuso] strong{color:var(--danger)}
+#orari-screen .card h3{font-size:18px;margin-bottom:10px}
+.orari-nota{color:var(--muted)}
+#tabella-orari{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+#tabella-orari th,#tabella-orari td{text-align:left;padding:11px 6px;border-top:1px solid var(--line)}
+#tabella-orari thead th{border-top:0;font-size:13px;font-weight:560;color:var(--muted);padding-top:0}
+#tabella-orari tbody th{font-weight:580}
+#tabella-orari tr.oggi th,#tabella-orari tr.oggi td{background:var(--brand-soft)}
+#tabella-orari tr.oggi th{border-radius:10px 0 0 10px}#tabella-orari tr.oggi td:last-child{border-radius:0 10px 10px 0}
+.orari-chiuso{color:var(--muted)}

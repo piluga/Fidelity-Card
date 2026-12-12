@@ -266,6 +266,9 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ requestType: 'PASSWORD_RESET', email })
         });
     }
-    return { configurato, accedi, ripristina, esci, profilo, controlla, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    // Stato aperto/chiuso scritto dal gestionale: leggibile da ogni cliente collegato.
+    const statoNegozio = () => database('stato_negozio');
+    const orariNegozio = () => database('orari_negozio');
+    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }

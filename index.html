@@ -132,6 +132,27 @@
         </div>
     </div>
 
+    <div id="orari-screen" class="screen">
+        <header class="settings-header"><div class="screen-heading"><h2>Orari</h2><p>Quando trovarci in negozio</p></div></header>
+        <main>
+            <div class="stato-negozio" id="stato-negozio" data-stato="attesa" role="status">
+                <span class="stato-punto" aria-hidden="true"></span>
+                <div>
+                    <strong id="stato-titolo">Verifica in corso…</strong>
+                    <small id="stato-dettaglio"></small>
+                </div>
+            </div>
+            <div class="card">
+                <h3>Orari di apertura</h3>
+                <p id="orari-mancanti" class="orari-nota">Gli orari saranno pubblicati a breve.</p>
+                <table id="tabella-orari" class="hidden">
+                    <thead><tr><th scope="col">Giorno</th><th scope="col">Mattina</th><th scope="col">Pomeriggio</th></tr></thead>
+                    <tbody id="righe-orari"></tbody>
+                </table>
+            </div>
+        </main>
+    </div>
+
     <div id="settings-screen" class="screen">
         <header class="settings-header"><div class="screen-heading"><h2>Impostazioni</h2><p>Personalizza la tua Fidelity Card</p></div></header>
         <main>
@@ -194,6 +215,10 @@
         <div class="nav-item active" data-screen="dashboard-screen" role="button" tabindex="0">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span>
             <span>Home</span>
+        </div>
+        <div class="nav-item" data-screen="orari-screen" role="button" tabindex="0">
+            <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
+            <span>Orari</span>
         </div>
         <div class="nav-item" data-screen="messages-screen" role="button" tabindex="0">
             <div style="position: relative;">
