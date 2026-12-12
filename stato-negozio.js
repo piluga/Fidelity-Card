@@ -1,7 +1,7 @@
 // Stato aperto/chiuso pubblicato dal gestionale in /stato_negozio: { aperto: true|false, aggiornato: millisecondi }.
-// Il gestionale acceso rinnova il segnale ogni 5 minuti: oltre 15 minuti senza segnale il negozio risulta chiuso
+// Il gestionale acceso rinnova il segnale ogni minuto: oltre 3 minuti senza segnale il negozio risulta chiuso
 // (PC spento, programma chiuso o senza internet).
-export const VALIDITA_SEGNALE = 15 * 60 * 1000;
+export const VALIDITA_SEGNALE = 3 * 60 * 1000;
 export const GIORNI = ['Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato', 'Domenica'];
 
 /** 'aperto', 'chiuso' o 'sconosciuto' (gestionale non ancora aggiornato o dato non valido). */

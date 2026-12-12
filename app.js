@@ -92,7 +92,7 @@ function renderOrari() {
         return riga;
     }));
 }
-setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 60000);
+setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 30000);
 
 function logout() {
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
