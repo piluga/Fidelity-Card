@@ -189,6 +189,13 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         }
         return true;
     }
+    // Doppia spunta nel gestionale: clienti/<scheda>/letturaCliente = ora dell'ultimo messaggio del negozio visto.
+    async function segnaLettura(scheda, valore) {
+        if (!Number.isSafeInteger(valore) || valore <= 0) throw new ErroreFirebase('LETTURA', 'Lettura non valida.');
+        return database('clienti/' + key(scheda) + '/letturaCliente', {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(valore)
+        });
+    }
     async function invia(id, messaggio) {
         const scheda = await tessera();
         if (messaggio.autoreUid !== sessione?.uid || messaggio.tipo !== 'chat' || messaggio.mittente !== 'cliente' ||
@@ -269,6 +276,6 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
     // Stato aperto/chiuso scritto dal gestionale: leggibile da ogni cliente collegato.
     const statoNegozio = () => database('stato_negozio');
     const orariNegozio = () => database('orari_negozio');
-    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }

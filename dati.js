@@ -20,3 +20,15 @@ export function ultimiPunti(value) {
     const movimenti = messaggi(value).filter(m => m.tipo === 'transazione' || (m.tipo !== 'chat' && m.punti_caricati != null));
     return numero(movimenti.at(-1)?.punti_caricati) ?? 0;
 }
+// Doppia spunta nel gestionale: ora (ms) dell'ultimo messaggio NON del cliente fra quelli indicati; 0 se nessuno.
+// I timestamp sotto 1e12 sono in secondi (movimenti della cassa).
+export function oraUltimaLettura(elenco) {
+    let massimo = 0;
+    for (const m of Array.isArray(elenco) ? elenco : []) {
+        if (!m || m.mittente === 'cliente') continue;
+        const t = numero(m.timestamp);
+        if (t === null || t <= 0) continue;
+        massimo = Math.max(massimo, Math.floor(t < 1e12 ? t * 1000 : t));
+    }
+    return massimo;
+}

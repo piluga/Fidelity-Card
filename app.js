@@ -1,6 +1,6 @@
 import { firebaseConfig, fotoAttive } from './firebase-config.js';
 import { creaClient } from './firebase-client.js';
-import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti } from './dati.js';
+import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti, oraUltimaLettura } from './dati.js';
 import { preparaAvatar, preparaFoto } from './foto.js';
 import { orari as orariNegozio } from './orari.js';
 import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from './stato-negozio.js';
@@ -98,7 +98,7 @@ setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStat
 function logout() {
     generazione++; api.esci(); clearTimeout(timer); attesaAccesso = false; polling = false; invio = false;
     rimuoviLocale(SESSION_KEY); ricorda = false; email = ''; profilo = null; bozza = null;
-    prefs = {}; letti = new Set(); eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false; $('barra-selezione').classList.add('hidden'); if (passoSelezione) { passoSelezione = false; history.back(); }
+    prefs = {}; letti = new Set(); letturaScritta = 0; letturaTentata = 0; eliminati = new Set(); eliminazioneDisponibile = false; eliminazioneInCorso = false; selezione = false; $('barra-selezione').classList.add('hidden'); if (passoSelezione) { passoSelezione = false; history.back(); }
     foto = null; liberaImmagini(); letturaStato++; mostraStato('attesa'); $('foto-status').classList.add('hidden');
     mostraAvatar('');
     document.querySelectorAll('.modal').forEach(el => el.classList.remove('active'));
@@ -114,6 +114,7 @@ function caricaPreferenze() {
     const read = leggiLocale(scope('letti'), []);
     rimuoviLocale(scope('nascosti')); // La vecchia funzione «Nascondi» non esiste più: i messaggi tornano visibili.
     letti = new Set(Array.isArray(read) ? read : []);
+    letturaScritta = numero(leggiLocale(scope('lettura'), 0)) || 0; letturaTentata = 0;
     $('setting-hide-name').checked = !!prefs.nascondiNome;
     $('setting-hide-avatar').checked = !!prefs.nascondiAvatar;
     $('setting-custom-name').value = testo(prefs.nomeCustom);
@@ -147,9 +148,24 @@ function aggiornaBadge() {
     if (screen === 'messages-screen') {
         all.forEach(m => letti.add(m.id));
         try { salvaLocale(scope('letti'), [...letti]); } catch { /* Lettura valida anche senza memoria locale. */ }
+        if (!document.hidden) segnalaLettura(all);
     }
     const n = all.filter(m => m.mittente !== 'cliente' && !letti.has(m.id)).length;
     $('msg-badge').textContent = String(n); $('msg-badge').classList.toggle('hidden', n === 0);
+}
+// Doppia spunta nel gestionale: scrive solo valori più alti dell'ultimo scritto. Nessun avviso al cliente:
+// se la regola non è pubblicata o manca la rete si riprova solo quando arriva un messaggio più nuovo.
+let letturaScritta = 0, letturaTentata = 0;
+function segnalaLettura(elenco) {
+    const valore = oraUltimaLettura(elenco);
+    if (!valore || valore <= letturaScritta || valore <= letturaTentata) return;
+    letturaTentata = valore;
+    const gen = generazione, chiave = scope('lettura');
+    api.segnaLettura(profilo.scheda, valore).then(() => {
+        if (gen !== generazione) return;
+        letturaScritta = Math.max(letturaScritta, valore);
+        try { salvaLocale(chiave, letturaScritta); } catch { /* Resta in memoria. */ }
+    }).catch(() => { /* Funziona come prima: nessuna doppia spunta. */ });
 }
 function nodo(tag, classe, value) {
     const el = document.createElement(tag); el.className = classe; el.textContent = testo(value); return el;
@@ -434,7 +450,7 @@ $('avatar-input').addEventListener('change', async event => {
         mostraAvatar(url);
     } catch (error) { if (gen === generazione) avviso(error.message); }
 });
-document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo && screen === 'orari-screen') { leggiStato(); leggiOrari(); } if (profilo) aggiorna(true); else riprovaAccesso(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (profilo && screen === 'messages-screen') aggiornaBadge(); if (profilo && screen === 'orari-screen') { leggiStato(); leggiOrari(); } if (profilo) aggiorna(true); else riprovaAccesso(); });
 window.addEventListener('online', riprovaAccesso);
 document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
