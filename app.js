@@ -1,6 +1,6 @@
 import { firebaseConfig, fotoAttive } from './firebase-config.js';
 import { creaClient } from './firebase-client.js';
-import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti, oraUltimaLettura } from './dati.js';
+import { numero, messaggi, testo, dataItaliana, immagineSicura, ultimiPunti, oraUltimaLettura, spunta } from './dati.js';
 import { preparaAvatar, preparaFoto } from './foto.js';
 import { orari as orariNegozio } from './orari.js';
 import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from './stato-negozio.js';
@@ -167,6 +167,16 @@ function segnalaLettura(elenco) {
         try { salvaLocale(chiave, letturaScritta); } catch { /* Resta in memoria. */ }
     }).catch(() => { /* Funziona come prima: nessuna doppia spunta. */ });
 }
+// ✓ inviato, ✓✓ letto dal negozio (come su WhatsApp).
+function iconaSpunta(stato) {
+    const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', stato === 'letto' ? '0 0 22 14' : '0 0 16 14'); svg.setAttribute('class', 'spunta ' + stato);
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', stato === 'letto' ? 'Letto dal negozio' : 'Inviato');
+    for (const d of stato === 'letto' ? ['M1.5 7.5l3.5 3.5L12.5 3', 'M9 11L16.5 3.5'] : ['M2 7.5l3.5 3.5L14 3']) {
+        const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); svg.append(p);
+    }
+    return svg;
+}
 function nodo(tag, classe, value) {
     const el = document.createElement(tag); el.className = classe; el.textContent = testo(value); return el;
 }
@@ -219,7 +229,10 @@ function renderMessaggi() {
                 if (m.testo) bubble.append(nodo('p','chat-text',m.testo));
             }
         }
-        bubble.append(nodo('small','chat-footer',testo(m.data) + ' ' + testo(m.ora)));
+        const footer = nodo('small','chat-footer',testo(m.data) + ' ' + testo(m.ora));
+        const stato = spunta(m, profilo.letturaNegozio);
+        if (stato) footer.append(iconaSpunta(stato));
+        bubble.append(footer);
         wrapper.append(bubble); container.append(wrapper);
     }
     aggiornaSelezione();
@@ -307,9 +320,9 @@ function eliminaSelezionati() {
 function pianifica() { clearTimeout(timer); timer = setTimeout(aggiorna, Math.min(60000, INTERVALLO_CONTROLLO * 2 ** errori)); }
 async function invariato() {
     const r = await api.controlla(profilo.scheda);
-    const impronta = (punti, data, ids) => JSON.stringify([punti, data, [...ids].sort()]);
-    return Boolean(profilo) && impronta(r.punti, r.dataUltimaOperazione, r.idMessaggi) ===
-        impronta(profilo.punti, profilo.dataUltimaOperazione, Object.keys(profilo.messaggi ?? {}));
+    const impronta = (punti, data, ids, lettura) => JSON.stringify([punti, data, [...ids].sort(), lettura ?? null]);
+    return Boolean(profilo) && impronta(r.punti, r.dataUltimaOperazione, r.idMessaggi, r.letturaNegozio) ===
+        impronta(profilo.punti, profilo.dataUltimaOperazione, Object.keys(profilo.messaggi ?? {}), profilo.letturaNegozio);
 }
 async function aggiorna(completo = false) {
     if (!profilo || polling) return;
@@ -326,7 +339,8 @@ async function aggiorna(completo = false) {
         ultimaLettura = Date.now();
         if (next.scheda !== profilo.scheda) { logout(); erroreLogin('Associazione tessera aggiornata. Accedi nuovamente.'); return; }
         const changed = JSON.stringify(profilo.messaggi) !== JSON.stringify(next.messaggi) ||
-            JSON.stringify(profilo.messaggiEliminati) !== JSON.stringify(next.messaggiEliminati);
+            JSON.stringify(profilo.messaggiEliminati) !== JSON.stringify(next.messaggiEliminati) ||
+            JSON.stringify(profilo.letturaNegozio ?? null) !== JSON.stringify(next.letturaNegozio ?? null);
         profilo = next; aggiornaEliminati(next); dashboard(); if (changed && screen === 'messages-screen' && !eliminazioneInCorso) renderMessaggi();
         $('sync-status').textContent = ''; errori = 0;
     } catch (error) {

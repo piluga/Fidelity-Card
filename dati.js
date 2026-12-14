@@ -32,3 +32,11 @@ export function oraUltimaLettura(elenco) {
     }
     return massimo;
 }
+// Spunte sui messaggi del cliente: 'letto' se il negozio l'ha visto (letturaNegozio, ms, scritto dal gestionale), altrimenti 'inviato'.
+// null per i messaggi del negozio. I timestamp sotto 1e12 sono in secondi.
+const inMillisecondi = value => { const n = numero(value); return n === null || n <= 0 ? null : n < 1e12 ? n * 1000 : n; };
+export function spunta(m, letturaNegozio) {
+    if (!m || m.mittente !== 'cliente') return null;
+    const t = inMillisecondi(m.timestamp), letto = inMillisecondi(letturaNegozio);
+    return t !== null && letto !== null && t <= letto ? 'letto' : 'inviato';
+}

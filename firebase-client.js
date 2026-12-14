@@ -138,6 +138,11 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         key(id);
         return id;
     }
+    // Doppia spunta nell'app: fino a quale messaggio del cliente il negozio ha letto. Senza regola pubblicata: nessuna spunta blu.
+    async function letturaNegozio(scheda) {
+        try { return await database('clienti/' + key(scheda) + '/letturaNegozio'); }
+        catch (error) { if (error.code === 'PERMESSI') return null; throw error; }
+    }
     async function profilo() {
         const scheda = await tessera();
         // Nessuna lettura del record completo: esclude password, telefono e dati interni.
@@ -156,16 +161,17 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             if (error.code !== 'PERMESSI') throw error;
             eliminazioneDisponibile = false;
         }
+        const lettura = await letturaNegozio(scheda);
         return { scheda, ...Object.fromEntries(campi.map((c,i) => [c,values[i]])),
-            messaggiEliminati: eliminati, eliminazioneDisponibile };
+            messaggiEliminati: eliminati, eliminazioneDisponibile, letturaNegozio: lettura };
     }
     // Controllo leggero: dei messaggi scarica solo gli identificativi, non il contenuto.
     async function controlla(scheda) {
         const base = 'clienti/' + key(scheda) + '/';
-        const [punti, dataUltimaOperazione, chiavi] = await Promise.all([
-            database(base + 'punti'), database(base + 'dataUltimaOperazione'), database(base + 'messaggi', {}, { shallow: 'true' })
+        const [punti, dataUltimaOperazione, chiavi, lettura] = await Promise.all([
+            database(base + 'punti'), database(base + 'dataUltimaOperazione'), database(base + 'messaggi', {}, { shallow: 'true' }), letturaNegozio(scheda)
         ]);
-        return { punti, dataUltimaOperazione, idMessaggi: Object.keys(chiavi ?? {}) };
+        return { punti, dataUltimaOperazione, idMessaggi: Object.keys(chiavi ?? {}), letturaNegozio: lettura };
     }
     async function eliminaMessaggi(ids) {
         if (!sessione) throw erroreSessione();
