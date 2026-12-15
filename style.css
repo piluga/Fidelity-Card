@@ -38,6 +38,8 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--brand);flex:none}
 .login-top p{margin-top:16px;max-width:24ch;opacity:.88}
 .login-form{background:var(--bg);border-radius:30px 30px 0 0;margin-top:-32px;padding:30px 22px 34px;position:relative;z-index:2}
 .login-form h2{font-size:24px;margin-bottom:20px}
+.notifiche-testo{font-size:14px;color:var(--muted);margin:0 0 14px}
+#btn-notifiche.icon-btn-small{width:100%}
 .warning-text{font-size:13px;color:var(--muted);margin:4px 0 20px 33px}
 .login-recovery{width:100%;margin-top:12px;background:none;border:0;color:var(--brand);min-height:46px}
 /* Home */

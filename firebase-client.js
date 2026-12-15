@@ -195,7 +195,51 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         }
         return true;
     }
+    // I messaggi scritti dal cliente si cancellano davvero: spariscono anche dal gestionale.
+    // Le regole lo permettono solo per i messaggi «cliente» con il proprio autoreUid; chi chiama sceglie quali sono.
+    async function cancellaMessaggi(ids) {
+        if (!sessione) throw erroreSessione();
+        if (!Array.isArray(ids) || !ids.length || ids.length > 100 ||
+            !ids.every(id => typeof id === 'string' && id.length > 0 && id.length <= 128))
+            throw new ErroreFirebase('MESSAGGIO', 'Selezione non valida (massimo 100 messaggi).');
+        const scheda = await tessera(), unici = [...new Set(ids)];
+        for (let i = 0; i < unici.length; i += 5) {
+            const risultati = await Promise.allSettled(unici.slice(i, i + 5).map(id =>
+                database('clienti/' + key(scheda) + '/messaggi/' + key(id), { method: 'DELETE' })));
+            const errore = risultati.find(result => result.status === 'rejected');
+            if (errore) throw errore.reason;
+        }
+        return true;
+    }
     // Doppia spunta nel gestionale: clienti/<scheda>/letturaCliente = ora dell'ultimo messaggio del negozio visto.
+    // Notifiche: iscrizione del telefono in clienti/<scheda>/push/<id>, letta dalla cassa quando scrive al cliente.
+    const idNotifica = id => { if (typeof id !== 'string' || !/^[0-9a-f]{32}$/.test(id)) throw new ErroreFirebase('NOTIFICHE', 'Iscrizione non valida.'); return id; };
+    async function salvaNotifiche(id, dati) {
+        idNotifica(id);
+        const { endpoint, p256dh, auth } = dati ?? {};
+        if (typeof endpoint !== 'string' || !endpoint.startsWith('https://') || endpoint.length > 1000 ||
+            typeof p256dh !== 'string' || !/^[A-Za-z0-9_-]{86,88}$/.test(p256dh) || typeof auth !== 'string' || !/^[A-Za-z0-9_-]{16,24}$/.test(auth))
+            throw new ErroreFirebase('NOTIFICHE', 'Iscrizione non valida.');
+        const scheda = await tessera();
+        return database('clienti/' + key(scheda) + '/push/' + id, {
+            method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint, p256dh, auth, creato: Date.now() })
+        });
+    }
+    async function togliNotifiche(id) {
+        idNotifica(id);
+        const scheda = await tessera();
+        return database('clienti/' + key(scheda) + '/push/' + id, { method: 'DELETE' });
+    }
+    /** All'uscita: parte subito con il token attuale, senza attendere e senza essere annullata da esci(). */
+    function togliNotificheUscita(scheda, id) {
+        try {
+            idNotifica(id);
+            if (!sessione?.idToken || !(sessione.expiresAt > now() + 5000)) return;
+            const url = new URL('clienti/' + key(scheda) + '/push/' + id + '.json', new URL('/', config.databaseURL));
+            url.searchParams.set('auth', sessione.idToken);
+            Promise.resolve(fetchImpl(url.href, { method: 'DELETE', keepalive: true, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' })).catch(() => {});
+        } catch { /* L'iscrizione viene comunque tolta dal telefono: la cassa cancellerà la voce rimasta. */ }
+    }
     async function segnaLettura(scheda, valore) {
         if (!Number.isSafeInteger(valore) || valore <= 0) throw new ErroreFirebase('LETTURA', 'Lettura non valida.');
         return database('clienti/' + key(scheda) + '/letturaCliente', {
@@ -282,6 +326,6 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
     // Stato aperto/chiuso scritto dal gestionale: leggibile da ogni cliente collegato.
     const statoNegozio = () => database('stato_negozio');
     const orariNegozio = () => database('orari_negozio');
-    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, invia, eliminaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, salvaNotifiche, togliNotifiche, togliNotificheUscita, invia, eliminaMessaggi, cancellaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }
