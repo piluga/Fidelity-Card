@@ -44,7 +44,7 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
             if (!response.ok || data?.error) {
                 const code = data?.error?.message || '';
                 if (/INVALID_LOGIN_CREDENTIALS|EMAIL_NOT_FOUND|INVALID_PASSWORD|INVALID_EMAIL/.test(code))
-                    throw new ErroreFirebase('CREDENZIALI', 'Email o password non valide.');
+                    throw new ErroreFirebase('CREDENZIALI', 'Telefono, email o password non validi.');
                 if (/TOKEN_EXPIRED|INVALID_REFRESH_TOKEN|USER_DISABLED|USER_NOT_FOUND|INVALID_ID_TOKEN/.test(code))
                     throw erroreSessione();
                 if (response.status === 429 || /TOO_MANY_ATTEMPTS/.test(code))

@@ -6,6 +6,7 @@ import { orari as orariNegozio } from './orari.js';
 import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from './stato-negozio.js';
 import { chiaveNotifiche } from './notifiche-config.js';
 import { limite, idIscrizione, datiIscrizione, stessaChiave, daB64u } from './notifiche.js';
+import { accessoDaTesto } from './accesso-telefono.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -475,11 +476,14 @@ function riprovaAccesso() {
 async function login(saved) {
     const gen = ++generazione; clearTimeout(timer); attesaAccesso = false; $('btn-login').disabled = true; erroreLogin();
     try {
-        email = saved?.email || $('login-email').value.trim();
+        // Telefono o email: il telefono diventa l'indirizzo interno <numero>@telefono.invalid creato dal gestionale.
+        const scritto = $('login-email').value.trim(), accesso = saved ? null : accessoDaTesto(scritto);
+        email = saved?.email || accesso?.email || '';
         ricorda = saved ? true : $('remember-me').checked;
         if (saved) await api.ripristina(saved);
         else {
-            if (!$('login-email').checkValidity() || !email || !$('login-password').value) throw new Error('Inserisci email e password.');
+            if (!scritto || !$('login-password').value) throw new Error('Inserisci telefono (o email) e password.');
+            if (!accesso) throw new Error('Numero di telefono o email non validi.');
             if (!ricorda) rimuoviLocale(SESSION_KEY);
             await api.accedi(email, $('login-password').value);
         }
@@ -543,9 +547,13 @@ const actions = {
         } catch (error) { gestisciErrore(error,gen); } finally { if (gen === generazione) button.disabled = false; }
     },
     recupera: async () => {
-        const address = $('login-email').value.trim(); if (!address || !$('login-email').checkValidity()) { erroreLogin('Inserisci prima la tua email.'); return; }
+        const scritto = $('login-email').value.trim(), accesso = accessoDaTesto(scritto);
+        if (!scritto) { erroreLogin('Inserisci prima il tuo telefono o la tua email.'); return; }
+        if (!accesso) { erroreLogin('Numero di telefono o email non validi.'); return; }
+        // Account col telefono: nessuna email a cui mandare il link, la nuova password la imposta il negozio.
+        if (accesso.telefono) { erroreLogin(); avviso('Per una nuova password rivolgiti al negozio.', 'Password dimenticata'); return; }
         const button = document.querySelector('[data-action=recupera]'), gen = generazione; button.disabled = true;
-        try { await api.recuperaPassword(address); if (gen === generazione) avviso('Se l’indirizzo è registrato, riceverai le istruzioni per reimpostare la password.'); }
+        try { await api.recuperaPassword(accesso.email); if (gen === generazione) avviso('Se l’indirizzo è registrato, riceverai le istruzioni per reimpostare la password.'); }
         catch (error) { if (gen === generazione) erroreLogin(error.message); } finally { button.disabled = false; }
     },
     notifiche: cambiaNotifiche,
