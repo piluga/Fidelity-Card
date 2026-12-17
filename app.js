@@ -7,6 +7,8 @@ import { GIORNI, indiceGiorno, interpretaStato, orariDaCloud, orariValidi } from
 import { chiaveNotifiche } from './notifiche-config.js';
 import { limite, idIscrizione, datiIscrizione, stessaChiave, daB64u } from './notifiche.js';
 import { accessoDaTesto } from './accesso-telefono.js';
+import { elencoBuoni, euro } from './buoni.js';
+import { disegnaQR } from './qr.js';
 
 const $ = id => document.getElementById(id);
 // Fidelity A e B possono stare sullo stesso dominio: ogni progetto conserva il proprio accesso.
@@ -42,6 +44,7 @@ function naviga(id) {
     if (id !== 'login-screen' && !profilo) return;
     if (id !== screen) scrollTo(0, 0); // Ogni pagina si apre dall'inizio.
     if (id !== 'messages-screen' && selezione) annullaSelezione();
+    if (id !== screen) chiudiBuono();
     screen = id;
     document.querySelectorAll('.screen').forEach(el => el.classList.toggle('active', el.id === id));
     document.querySelectorAll('[data-screen]').forEach(el => el.classList.toggle('active', el.dataset.screen === id));
@@ -49,6 +52,7 @@ function naviga(id) {
     if (id === 'messages-screen') { renderMessaggi(true); aggiornaBadge(); }
     if (id === 'orari-screen') { renderOrari(); leggiStato(); leggiOrari(); }
     if (id === 'settings-screen') mostraNotifiche();
+    if (id === 'bonus-screen') { mostraBuoni(); leggiBuoni(); }
 }
 // Notifiche push: l'iscrizione del telefono va in Firebase, la cassa la usa quando scrive al cliente.
 // salvata = id dell'iscrizione già scritta in Firebase in questo accesso.
@@ -186,7 +190,77 @@ function renderOrari() {
 }
 setInterval(() => { if (screen === 'orari-screen' && !document.hidden) leggiStato(); }, 30000);
 
+// Bonus: elenco scritto dalla cassa in clienti/<scheda>/buoni, riletto spesso e ricordato sul telefono per l'uso senza rete.
+let buoniDati = null, letturaBuoni = 0, leggendoBuoni = false, wakeLock = null;
+function mostraBuoni() {
+    if (!profilo) return;
+    const { disponibili, riscattati } = elencoBuoni(buoniDati);
+    $('bonus-badge').textContent = String(disponibili.length); $('bonus-badge').classList.toggle('hidden', !disponibili.length);
+    const totale = disponibili.reduce((somma, b) => somma + b.importo, 0);
+    $('avviso-buoni-testo').textContent = (disponibili.length === 1 ? 'Hai 1 bonus da usare: ' : 'Hai ' + disponibili.length + ' bonus da usare: ') + euro(totale);
+    $('avviso-buoni').classList.toggle('hidden', !disponibili.length || !tema.aspetto.home.avvisoBonus);
+    if (screen !== 'bonus-screen') return;
+    $('buoni-vuoto').classList.toggle('hidden', disponibili.length > 0);
+    $('buoni-titolo-usati').classList.toggle('hidden', !riscattati.length);
+    const scheda = b => {
+        const el = nodo('article', 'buono' + (b.riscattato ? ' riscattato' : ''), ''), testa = nodo('div', 'buono-testa', '');
+        testa.append(nodo('strong', 'buono-importo', euro(b.riscattato ? (b.iniziale ?? b.importo) : b.importo)), nodo('span', 'buono-stato', b.riscattato ? 'RISCATTATO' : 'DISPONIBILE'));
+        el.append(testa);
+        if (b.riscattato) el.append(nodo('p', 'buono-data', b.ultimoUso ? 'Riscattato il ' + b.ultimoUso : 'Riscattato'));
+        else {
+            el.append(nodo('p', 'buono-data', (b.emesso ? 'Emesso il ' + b.emesso : '') + (b.iniziale ? (b.emesso ? ' · ' : '') + 'valore iniziale ' + euro(b.iniziale) : '')));
+            el.append(nodo('p', 'buono-codice', b.codice));
+            const mostra = nodo('button', 'buono-mostra', 'MOSTRA IN CASSA'); mostra.type = 'button'; mostra.dataset.codice = b.codice; el.append(mostra);
+        }
+        return el;
+    };
+    $('buoni-disponibili').replaceChildren(...disponibili.map(scheda));
+    $('buoni-riscattati').replaceChildren(...riscattati.map(scheda));
+}
+async function leggiBuoni() {
+    if (!profilo || leggendoBuoni) return;
+    const gen = generazione, chiave = scope('buoni'); leggendoBuoni = true; letturaBuoni = Date.now();
+    try {
+        const dati = await api.buoni(profilo.scheda);
+        if (gen !== generazione) return;
+        const cambiati = JSON.stringify(dati) !== JSON.stringify(buoniDati);
+        buoniDati = dati; try { salvaLocale(chiave, dati); } catch { /* Resta in memoria. */ }
+        if (cambiati) { mostraBuoni(); if (!$('buono-cassa').classList.contains('hidden') && !elencoBuoni(dati).disponibili.some(b => b.codice === $('buono-cassa').dataset.codice)) chiudiBuono(); }
+    } catch { /* Senza rete restano gli ultimi bonus letti. */ }
+    finally { if (gen === generazione) leggendoBuoni = false; }
+}
+// A tutto schermo per il lettore 2D della cassa: QR grande e dritto su fondo bianco, schermo acceso.
+// Contiene esattamente il codice del bonus: la cassa lo legge nel campo «Voucher / Gift Card» come quello stampato.
+function mostraInCassa(codice) {
+    const b = elencoBuoni(buoniDati).disponibili.find(x => x.codice === codice); if (!b) return;
+    const box = $('buono-cassa'); box.dataset.codice = codice;
+    $('buono-cassa-importo').textContent = euro(b.importo); $('buono-cassa-codice').textContent = codice;
+    try { disegnaQR($('buono-cassa-qr'), codice); } catch { $('buono-cassa-qr').replaceChildren(); }
+    box.classList.remove('hidden'); document.body.classList.add('buono-aperto'); adattaCodice();
+    history.pushState({ buonoCassa: true }, '');
+    navigator.wakeLock?.request('screen').then(l => { wakeLock = l; }).catch(() => {});
+}
+// Il QR occupa il quadrato più grande che entra nello spazio libero.
+function adattaCodice() {
+    const box = $('buono-cassa-area'), svg = $('buono-cassa-qr'); if ($('buono-cassa').classList.contains('hidden')) return;
+    // Spazio della carta bianca attorno al QR: bordi e riga del codice.
+    const carta = getComputedStyle($('buono-cassa-carta')), oriz = parseFloat(carta.paddingLeft) + parseFloat(carta.paddingRight);
+    const vert = parseFloat(carta.paddingTop) + parseFloat(carta.paddingBottom) + $('buono-cassa-codice').offsetHeight + 4;
+    const { width, height } = box.getBoundingClientRect(), lato = Math.floor(Math.min(width - oriz - 4, height - vert - 4, 440));
+    svg.style.width = svg.style.height = lato + 'px';
+}
+addEventListener('resize', adattaCodice);
+function chiudiBuono(daIndietro = false) {
+    const box = $('buono-cassa'); if (box.classList.contains('hidden')) return;
+    box.classList.add('hidden'); document.body.classList.remove('buono-aperto'); delete box.dataset.codice;
+    wakeLock?.release().catch(() => {}); wakeLock = null;
+    if (!daIndietro && history.state?.buonoCassa) history.back();
+}
+$('buoni-disponibili').addEventListener('click', event => { const b = event.target.closest('.buono-mostra'); if (b) mostraInCassa(b.dataset.codice); });
+addEventListener('popstate', () => chiudiBuono(true));
 function logout() {
+    chiudiBuono(); buoniDati = null; letturaBuoni = 0; $('bonus-badge').classList.add('hidden'); $('avviso-buoni').classList.add('hidden');
+    $('buoni-disponibili').replaceChildren(); $('buoni-riscattati').replaceChildren();
     // Uscendo, questo telefono smette di ricevere le notifiche di questa tessera.
     if (profilo) ricordaNotifiche(false);
     if (notifica.iscrizione && profilo) { api.togliNotificheUscita(profilo.scheda, notifica.id); notifica.iscrizione.unsubscribe().catch(() => {}); }
@@ -222,6 +296,15 @@ function mostraAvatar(url) {
     }
     $('btn-togli-avatar').classList.toggle('hidden', !personale);
 }
+// Elementi facoltativi della Home: il codice della tessera resta sempre.
+function mostraVociHome() {
+    const home = tema.aspetto.home;
+    $('riga-euro').classList.toggle('hidden', !home.euro);
+    $('riga-punti').classList.toggle('hidden', !home.punti);
+    $('riga-data').classList.toggle('hidden', !home.data);
+    document.querySelector('.info-card').classList.toggle('hidden', !home.punti && !home.data);
+    $('riga-promo').classList.toggle('hidden', !home.promo);
+}
 function dashboard() {
     $('user-name').textContent = prefs.nascondiNome ? 'La tua Fidelity Card' : testo(prefs.nomeCustom) || testo(profilo.nome) || 'Cliente';
     $('user-saluto').classList.toggle('hidden', !!prefs.nascondiNome);
@@ -232,6 +315,7 @@ function dashboard() {
     $('user-bonus').textContent = ultimiPunti(profilo.messaggi).toLocaleString('it-IT');
     $('user-data').textContent = dataItaliana(profilo.dataUltimaOperazione) || '—';
     $('user-scheda').textContent = profilo.scheda;
+    mostraVociHome();
     try { globalThis.JsBarcode($('barcode'), profilo.scheda, { format: 'CODE128', displayValue: false, width: 2, height: 65, margin: 10 }); }
     catch { $('barcode').replaceChildren(); }
     aggiornaBadge();
@@ -282,6 +366,24 @@ const vicinoAlFondo = () => innerHeight + scrollY >= document.documentElement.sc
 function vaiInFondo() { seguiFondo = true; scrollTo(0, document.documentElement.scrollHeight); }
 for (const tipo of ['touchstart', 'wheel', 'keydown']) addEventListener(tipo, () => { seguiFondo = false; }, { passive: true });
 $('messages-container').addEventListener('load', () => { if (seguiFondo && screen === 'messages-screen') vaiInFondo(); }, true);
+// Messaggi App del gestionale (formato «scheda»): testo breve scelto dal negozio, poi saldo, movimenti e bonus.
+// Vale per gli acquisti e i movimenti (tipo «transazione») e per «Invia saldo» (tipo «chat»); i messaggi vecchi restano come prima.
+const puntiIt = n => n.toLocaleString('it-IT', { maximumFractionDigits: 2 });
+const euroIt = n => '€ ' + n.toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+function schedaPunti(m, bubble) {
+    if (testo(m.testo).trim()) bubble.append(nodo('p', 'chat-text', m.testo));
+    const saldo = numero(m.saldo_punti), caricati = numero(m.punti_caricati), usati = numero(m.punti_scaricati), bonus = numero(m.bonus);
+    if (saldo !== null) {
+        const riga = nodo('div', 'scheda-saldo', '');
+        riga.append(nodo('span', 'scheda-etichetta', m.tipo === 'transazione' ? 'Nuovo saldo' : 'Saldo punti'), nodo('strong', 'scheda-punti', '⭐ ' + puntiIt(saldo) + ' punti'));
+        bubble.append(riga);
+    }
+    if (m.tipo === 'transazione') {
+        if (caricati > 0) bubble.append(nodo('p', 'msg-row', 'Punti caricati: +' + puntiIt(caricati)));
+        if (usati > 0) bubble.append(nodo('p', 'msg-row', 'Punti utilizzati: −' + puntiIt(usati)));
+    }
+    if (bonus > 0) { bubble.classList.add('con-bonus'); bubble.append(nodo('div', 'scheda-bonus', '🎁 Bonus disponibile: ' + euroIt(bonus))); }
+}
 function renderMessaggi(fondo = false) {
     const container = $('messages-container');
     const restaInFondo = fondo || (screen === 'messages-screen' && (seguiFondo || vicinoAlFondo()));
@@ -295,7 +397,8 @@ function renderMessaggi(fondo = false) {
         const check = document.createElement('input'); check.type = 'checkbox'; check.className = 'msg-checkbox'; check.value = m.id;
         check.checked = selected.has(m.id); check.setAttribute('aria-label','Seleziona messaggio'); wrapper.append(check);
         const bubble = nodo('div', m.tipo === 'chat' ? 'msg-bubble-chat ' + (m.mittente === 'cliente' ? 'cliente' : 'negozio') : 'msg-bubble-chat negozio', '');
-        if (m.tipo === 'chat') {
+        if (m.formato === 'scheda' && (m.tipo === 'transazione' || (m.tipo === 'chat' && m.mittente !== 'cliente'))) schedaPunti(m, bubble);
+        else if (m.tipo === 'chat') {
             bubble.append(nodo('p','chat-text',m.testo));
             const url = immagineSicura(m.immagineUrl);
             if (url) {
@@ -447,6 +550,7 @@ async function aggiorna(completo = false) {
     if (!profilo || polling) return;
     if (document.hidden) { pianifica(); return; }
     polling = true; const gen = generazione;
+    if (screen === 'bonus-screen' || Date.now() - letturaBuoni > 60000) leggiBuoni();
     try {
         if (!completo && Date.now() - ultimaLettura < INTERVALLO_COMPLETO) {
             const uguale = await invariato();
@@ -488,9 +592,10 @@ async function login(saved) {
             await api.accedi(email, $('login-password').value);
         }
         const result = await api.profilo(); if (gen !== generazione) return;
-        ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga('dashboard-screen'); errori = 0; pianifica();
+        ultimaLettura = Date.now(); profilo = result; aggiornaEliminati(result); caricaPreferenze(); $('login-password').value = ''; dashboard(); naviga(tema.aspetto.avvio); errori = 0; pianifica();
         if (apriMessaggi) { apriMessaggi = false; history.replaceState(history.state, '', location.pathname + location.search); naviga('messages-screen'); }
         mostraNotifiche();
+        buoniDati = leggiLocale(scope('buoni'), null); mostraBuoni(); leggiBuoni();
     } catch (error) {
         if (gen !== generazione) return;
         if (saved && ERRORI_TEMPORANEI.has(error.code)) {
@@ -560,6 +665,8 @@ const actions = {
     scegliAvatar: () => $('avatar-input').click(),
     togliAvatar: () => { rimuoviLocale(scope('avatar')); mostraAvatar(''); },
     foto: () => $('chat-image-input').click(),
+    chiudiBuono: () => chiudiBuono(),
+    apriBonus: () => naviga('bonus-screen'),
     rimuoviFoto: () => { if (!invio) { foto = null; bozza = null; $('foto-status').classList.add('hidden'); } }
 };
 document.addEventListener('click', event => {
@@ -599,7 +706,7 @@ document.addEventListener('keydown', event => {
     if (['Enter',' '].includes(event.key) && event.target.matches('[data-screen]')) { event.preventDefault(); naviga(event.target.dataset.screen); }
 });
 // Swipe tra le pagine: il contenuto segue il dito. La CSS touch-action lascia al browser il solo scorrimento verticale.
-const PAGINE = ['dashboard-screen','orari-screen','messages-screen','settings-screen'];
+const PAGINE = ['dashboard-screen','bonus-screen','orari-screen','messages-screen','settings-screen'];
 const menoMovimento = matchMedia('(prefers-reduced-motion: reduce)');
 // Si muovono intestazione e contenuto, non la schermata: la barra per scrivere è fissa e deve restare ferma.
 const partiPagina = () => [...document.querySelectorAll('.screen.active > header, .screen.active > main')];
@@ -686,6 +793,22 @@ for (const [id, nome] of Object.entries(tema.elenco)) {
     });
     $('scelta-tema').append(button);
 }
+// Stile, dimensione del testo, pagina iniziale ed elementi della Home: anche questi valgono per il dispositivo.
+function mostraAspetto() {
+    const aspetto = tema.aspetto;
+    for (const [id, campo] of [['scelta-stile', 'stile'], ['scelta-testo', 'testo'], ['scelta-avvio', 'avvio']])
+        $(id).querySelectorAll('button').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.valore === aspetto[campo])));
+    $('scelta-home').querySelectorAll('input[data-voce]').forEach(el => { el.checked = aspetto.home[el.dataset.voce]; });
+}
+function cambiaAspetto(campo, valore) {
+    if (!tema.imposta(campo, valore)) avviso('Scelta applicata, ma non è stato possibile salvarla su questo dispositivo.');
+    mostraAspetto();
+    if (profilo) { mostraVociHome(); mostraBuoni(); }
+}
+for (const [id, campo] of [['scelta-stile', 'stile'], ['scelta-testo', 'testo'], ['scelta-avvio', 'avvio']])
+    $(id).addEventListener('click', event => { const b = event.target.closest('button[data-valore]'); if (b) cambiaAspetto(campo, b.dataset.valore); });
+$('scelta-home').addEventListener('change', event => { const el = event.target.closest('input[data-voce]'); if (el) cambiaAspetto('home', { [el.dataset.voce]: el.checked }); });
+mostraAspetto();
 
 // Il vecchio salvataggio conteneva password e profili completi: non può autorizzare un accesso.
 async function rimuoviArchivioLegacy() {

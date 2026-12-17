@@ -165,6 +165,13 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
         return { scheda, ...Object.fromEntries(campi.map((c,i) => [c,values[i]])),
             messaggiEliminati: eliminati, eliminazioneDisponibile, letturaNegozio: lettura };
     }
+    // Bonus scritti dalla cassa: solo lettura. Regole non ancora pubblicate = nessun bonus, senza errori.
+    async function buoni(scheda) {
+        try {
+            const dati = await database('clienti/' + key(scheda) + '/buoni');
+            return dati && typeof dati === 'object' && !Array.isArray(dati) ? dati : {};
+        } catch (error) { if (error.code === 'PERMESSI') return {}; throw error; }
+    }
     // Controllo leggero: dei messaggi scarica solo gli identificativi, non il contenuto.
     async function controlla(scheda) {
         const base = 'clienti/' + key(scheda) + '/';
@@ -326,6 +333,6 @@ export function creaClient(config, { fetchImpl = globalThis.fetch.bind(globalThi
     // Stato aperto/chiuso scritto dal gestionale: leggibile da ogni cliente collegato.
     const statoNegozio = () => database('stato_negozio');
     const orariNegozio = () => database('orari_negozio');
-    return { configurato, accedi, ripristina, esci, profilo, controlla, statoNegozio, orariNegozio, segnaLettura, salvaNotifiche, togliNotifiche, togliNotificheUscita, invia, eliminaMessaggi, cancellaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
+    return { configurato, accedi, ripristina, esci, profilo, controlla, buoni, statoNegozio, orariNegozio, segnaLettura, salvaNotifiche, togliNotifiche, togliNotificheUscita, invia, eliminaMessaggi, cancellaMessaggi, cambiaPassword, recuperaPassword, caricaFoto, leggiFoto,
         get uid() { return sessione?.uid; }, get autenticato() { return Boolean(sessione); } };
 }

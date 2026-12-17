@@ -71,11 +71,16 @@
         </header>
 
         <main>
+            <button type="button" class="avviso-buoni hidden" id="avviso-buoni" data-action="apriBonus">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>
+                <span id="avviso-buoni-testo"></span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </button>
             <div class="card punti-card">
                 <h3>CheMaria Fidelity</h3>
                 <div class="punti-grandi" id="user-punti">0</div>
                 <div class="hero-unit">punti disponibili</div>
-                <div class="valore-euro"><span>Bonus disponibile</span><strong id="user-euro">€ 0,00</strong></div>
+                <div class="valore-euro" id="riga-euro"><span>Bonus disponibile</span><strong id="user-euro">€ 0,00</strong></div>
             </div>
 
             <div class="card barcode-card">
@@ -89,12 +94,40 @@
             </div>
 
             <div class="card info-card">
-                <div class="info-row"><span>Ultimi punti caricati</span><strong id="user-bonus">0</strong></div>
-                <div class="info-row"><span>Ultima operazione</span><strong id="user-data">--/--/----</strong></div>
+                <div class="info-row" id="riga-punti"><span class="info-icona"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1-4.4-4.3 6.1-.9z"/></svg></span><span>Ultimi punti caricati</span><strong id="user-bonus">0</strong></div>
+                <div class="info-row" id="riga-data"><span class="info-icona"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg></span><span>Ultima operazione</span><strong id="user-data">--/--/----</strong></div>
             </div>
 
-            <div class="promo-banner"><span><strong>Novità e promozioni</strong><small>Le prossime sorprese sono in arrivo.</small></span></div>
+            <div class="promo-banner" id="riga-promo"><span><strong>Novità e promozioni</strong><small>Le prossime sorprese sono in arrivo.</small></span></div>
         </main>
+    </div>
+
+    <div id="bonus-screen" class="screen">
+        <header class="settings-header"><div class="screen-heading"><h2>Bonus</h2><p>Premi «Mostra in cassa» per usarli</p></div></header>
+        <main>
+            <p class="buoni-vuoto hidden" id="buoni-vuoto">Nessun bonus da usare. Quando convertirai un bonus in negozio lo troverai qui.</p>
+            <div class="buoni-lista" id="buoni-disponibili"></div>
+            <h3 class="buoni-titolo hidden" id="buoni-titolo-usati">Già usati</h3>
+            <div class="buoni-lista" id="buoni-riscattati"></div>
+        </main>
+    </div>
+
+    <div id="buono-cassa" class="buono-cassa hidden" role="dialog" aria-modal="true" aria-labelledby="buono-cassa-importo">
+        <div class="buono-cassa-testa">
+            <img class="buono-cassa-logo" src="icone/apple-180.png" alt="">
+            <button type="button" class="buono-cassa-chiudi" data-action="chiudiBuono" aria-label="Chiudi"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+        <div class="buono-cassa-centro">
+            <span class="buono-cassa-etichetta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9M2 7h20v5H2zM12 21V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zM12 7h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z"/></svg>Il tuo bonus</span>
+            <strong id="buono-cassa-importo">€ 0,00</strong>
+            <div class="buono-cassa-area" id="buono-cassa-area">
+                <div class="buono-cassa-carta" id="buono-cassa-carta">
+                    <svg id="buono-cassa-qr" role="img" aria-label="Codice QR del bonus"></svg>
+                    <p class="buono-codice" id="buono-cassa-codice"></p>
+                </div>
+            </div>
+            <p class="buono-cassa-nota"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>Alza la luminosità e avvicina il telefono al lettore della cassa</p>
+        </div>
     </div>
 
     <div id="messages-screen" class="screen">
@@ -159,7 +192,31 @@
         <main>
             <div class="card">
                 <h3 id="titolo-colore">Colore dell’app</h3>
+                <div class="segmenti" id="scelta-stile" role="group" aria-label="Stile dei colori">
+                    <button type="button" data-valore="bicolore">Bicolore</button><button type="button" data-valore="monocolore">Monocolore</button>
+                </div>
                 <div class="temi" id="scelta-tema" role="group" aria-labelledby="titolo-colore"></div>
+            </div>
+            <div class="card">
+                <h3 id="titolo-testo">Dimensione del testo</h3>
+                <div class="segmenti" id="scelta-testo" role="group" aria-labelledby="titolo-testo">
+                    <button type="button" data-valore="normale">Normale</button><button type="button" data-valore="grande">Grande</button><button type="button" data-valore="molto-grande">Molto grande</button>
+                </div>
+            </div>
+            <div class="card" id="scelta-home">
+                <h3>Cosa mostrare in Home</h3>
+                <label class="interruttore"><span>Bonus in euro sulla tessera</span><input type="checkbox" data-voce="euro"></label>
+                <label class="interruttore"><span>Ultimi punti caricati</span><input type="checkbox" data-voce="punti"></label>
+                <label class="interruttore"><span>Ultima operazione</span><input type="checkbox" data-voce="data"></label>
+                <label class="interruttore"><span>Novità e promozioni</span><input type="checkbox" data-voce="promo"></label>
+                <label class="interruttore"><span>Avviso dei bonus da usare</span><input type="checkbox" data-voce="avvisoBonus"></label>
+                <p class="impostazione-nota">Il codice della tessera resta sempre visibile.</p>
+            </div>
+            <div class="card">
+                <h3 id="titolo-avvio">All’apertura mostra</h3>
+                <div class="segmenti" id="scelta-avvio" role="group" aria-labelledby="titolo-avvio">
+                    <button type="button" data-valore="dashboard-screen">Home</button><button type="button" data-valore="bonus-screen">Bonus</button><button type="button" data-valore="messages-screen">Messaggi</button>
+                </div>
             </div>
             <div class="card">
                 <h3>Personalizzazione profilo</h3>
@@ -221,6 +278,13 @@
         <div class="nav-item active" data-screen="dashboard-screen" role="button" tabindex="0">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></svg></span>
             <span>Home</span>
+        </div>
+        <div class="nav-item" data-screen="bonus-screen" role="button" tabindex="0">
+            <div style="position: relative;">
+                <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12v9H4v-9"/><path d="M2.5 7.5h19V12h-19z"/><path d="M12 21V7.5"/><path d="M12 7.5H8a2.5 2.5 0 1 1 0-5c3 0 4 5 4 5Z"/><path d="M12 7.5h4a2.5 2.5 0 1 0 0-5c-3 0-4 5-4 5Z"/></svg></span>
+                <span id="bonus-badge" class="badge hidden">0</span>
+            </div>
+            <span>Bonus</span>
         </div>
         <div class="nav-item" data-screen="orari-screen" role="button" tabindex="0">
             <span class="nav-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span>
